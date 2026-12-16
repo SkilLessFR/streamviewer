@@ -467,8 +467,11 @@
               } else if (rec.status === 'failed') {
                 snapshotFailedSet.add(rec.url);
               } else if (rec.status === 'unsupported') {
-                snapshotFailedSet.add(rec.url);
-                snapshotUnsupportedSet.add(rec.url);
+                // Only honor cached 'unsupported' if this browser still lacks any playback support
+                if (!MediaSourceCtor) {
+                  snapshotFailedSet.add(rec.url);
+                  snapshotUnsupportedSet.add(rec.url);
+                }
               }
             }
             done();
@@ -2329,11 +2332,14 @@
       activeMainPath = option.value;
       activeMainOption = option;
       activeMainGroup = codecGroup;
-      spotlightTitle.textContent = `${option.label} — CODEC UNSUPPORTED (${isAv1 ? 'AV1' : 'H264'})`;
+      const mseDiag = !MediaSourceCtor
+        ? 'No MSE/ManagedMediaSource in this browser'
+        : `No supported ${isAv1 ? 'AV1/H264' : 'H264'} codec`;
+      spotlightTitle.textContent = `${option.label} — CODEC UNSUPPORTED (${mseDiag})`;
       spotlightPath.textContent = option.value;
       renderBadgesInto(spotlightBadges, option.value);
       spotlightSection.classList.add('active');
-      log(`Cannot open "${option.label}": browser does not support ${isAv1 ? 'AV1' : 'H264'} codec (${targetCodec})`, 'err');
+      log(`Cannot open "${option.label}": ${mseDiag} (MediaSource=${!!window.MediaSource}, ManagedMediaSource=${!!window.ManagedMediaSource})`, 'err');
       return;
     }
 
