@@ -214,6 +214,22 @@
 
   const CODEC_H264 = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
   const CODEC_AV1 = 'video/mp4; codecs="av01.0.04M.08, mp4a.40.2"';
+  const H264_CODEC_CANDIDATES = [
+    CODEC_H264,
+    'video/mp4; codecs="avc1.4D401F, mp4a.40.2"',
+    'video/mp4; codecs="avc1.42E01E, mp4a.40.2"',
+    'video/mp4; codecs="avc1.640028"',
+    'video/mp4; codecs="avc1.4D401F"',
+    'video/mp4; codecs="avc1.42E01E"',
+    'video/mp4'
+  ];
+  const AV1_CODEC_CANDIDATES = [
+    CODEC_AV1,
+    'video/mp4; codecs="av01.0.04M.08"',
+    'video/mp4; codecs="av01.0.08M.08, mp4a.40.2"'
+  ];
+  const MediaSourceCtor = window.MediaSource || window.ManagedMediaSource || null;
+  const isManagedMediaSource = !window.MediaSource && !!window.ManagedMediaSource;
 
   const GRID_BATCH_SIZE = 72;
   const SNAPSHOT_CACHE_MAX = 3500;
@@ -242,16 +258,43 @@
   // --- Codec support detection ---
   const codecSupportCache = new Map();
   function isCodecSupported(codec) {
+    if (!MediaSourceCtor) return false;
     if (codecSupportCache.has(codec)) return codecSupportCache.get(codec);
     let supported = false;
-    try { supported = MediaSource.isTypeSupported(codec); } catch(e) { supported = false; }
+    try { supported = MediaSourceCtor.isTypeSupported(codec); } catch(e) { supported = false; }
     codecSupportCache.set(codec, supported);
     return supported;
   }
 
+  function findSupportedCodec(candidates) {
+    for (const c of candidates) {
+      if (isCodecSupported(c)) return c;
+    }
+    return null;
+  }
+
+  function resolveStreamPlayback(codecGroup) {
+    const wantsAv1 = /av1/i.test(codecGroup || '');
+    if (wantsAv1) {
+      const av1Codec = findSupportedCodec(AV1_CODEC_CANDIDATES);
+      if (av1Codec) return { codec: av1Codec, useAv1: true, wantsAv1: true, fellBackToH264: false };
+    }
+    const h264Codec = findSupportedCodec(H264_CODEC_CANDIDATES);
+    if (h264Codec) return { codec: h264Codec, useAv1: false, wantsAv1, fellBackToH264: wantsAv1 };
+    return null;
+  }
+
+  function createMediaSourceForVideo(videoEl) {
+    if (!MediaSourceCtor) return null;
+    if (isManagedMediaSource && videoEl) {
+      videoEl.disableRemotePlayback = true;
+    }
+    return new MediaSourceCtor();
+  }
+
   const codecFailureWarned = new Set();
   function logCodecFailure(context, targetCodec, label, err) {
-    console.error(`[${context}] Codec/SourceBuffer failure for "${label}" using codec: ${targetCodec}`, err || '(no browser exception - isTypeSupported returned false)');
+    console.error(`[${context}] Codec/SourceBuffer failure for "${label}" using codec: ${targetCodec}`, err || '(no browser exception - MediaSource/isTypeSupported unavailable)');
     const warnKey = context + '::' + targetCodec;
     if (!codecFailureWarned.has(warnKey)) {
       codecFailureWarned.add(warnKey);
@@ -259,8 +302,10 @@
     }
   }
 
-  function buildStreamSocketUrl(url, codecGroup) {
-    const isAv1 = /av1/i.test(codecGroup || '');
+  function buildStreamSocketUrl(url, codecGroupOrUseAv1) {
+    const isAv1 = typeof codecGroupOrUseAv1 === 'boolean'
+      ? codecGroupOrUseAv1
+      : /av1/i.test(codecGroupOrUseAv1 || '');
     if (!isAv1) return url;
     return url + (url.indexOf('?') === -1 ? '?' : '&') + 'type=2';
   }
@@ -1791,10 +1836,10 @@
     updateCacheStatusPill();
 
     const isAv1 = /av1/i.test(codecGroup || '');
-    const targetCodec = isAv1 ? CODEC_AV1 : CODEC_H264;
+    const playback = resolveStreamPlayback(codecGroup);
 
-    if (!isCodecSupported(targetCodec)) {
-      logCodecFailure('snapshot', targetCodec, option.label);
+    if (!playback) {
+      logCodecFailure('snapshot', isAv1 ? CODEC_AV1 : CODEC_H264, option.label);
       snapshotFailedSet.add(url);
       snapshotUnsupportedSet.add(url);
       if (!snapshotCache.has(url)) {
@@ -1810,11 +1855,12 @@
       return;
     }
 
-    let localMs = new MediaSource();
+    const targetCodec = playback.codec;
     let localVid = document.createElement('video');
     localVid.muted = true;
     localVid.playsInline = true;
     localVid.preload = "auto";
+    let localMs = createMediaSourceForVideo(localVid);
 
     const objectUrl = URL.createObjectURL(localMs);
     localVid.src = objectUrl;
@@ -1893,7 +1939,7 @@
     }, { once: true });
 
     try {
-      localWs = new WebSocket(buildStreamSocketUrl(url, codecGroup));
+      localWs = new WebSocket(buildStreamSocketUrl(url, playback.useAv1));
       localWs.binaryType = 'arraybuffer';
     } catch(e) { cleanup(); return; }
 
@@ -1970,23 +2016,24 @@
     const ctx = canvas.getContext('2d');
 
     const isAv1 = /av1/i.test(codecGroup || '');
-    const targetCodec = isAv1 ? CODEC_AV1 : CODEC_H264;
+    const playback = resolveStreamPlayback(codecGroup);
 
-    if (!isCodecSupported(targetCodec)) {
-      logCodecFailure('live-peek', targetCodec, option.label);
+    if (!playback) {
+      logCodecFailure('live-peek', isAv1 ? CODEC_AV1 : CODEC_H264, option.label);
       paintFailedCanvas(canvas, true, isAv1);
       activePreviewCanvas = null;
       activePreviewUrl = null;
       return;
     }
 
+    const targetCodec = playback.codec;
     ctx.fillStyle = 'rgba(8, 10, 15, 0.78)';
     ctx.fillRect(8, 8, 74, 18);
     ctx.fillStyle = '#f5b942';
     ctx.font = 'bold 10px ui-monospace, monospace';
     ctx.fillText('● LIVE...', 14, 20);
 
-    previewMediaSource = new MediaSource();
+    previewMediaSource = createMediaSourceForVideo(previewVideo);
     if (previewObjectUrl) {
       try { URL.revokeObjectURL(previewObjectUrl); } catch(e){}
       previewObjectUrl = null;
@@ -2008,7 +2055,7 @@
     }, { once: true });
 
     try {
-      previewWs = new WebSocket(buildStreamSocketUrl(option.value, codecGroup));
+      previewWs = new WebSocket(buildStreamSocketUrl(option.value, playback.useAv1));
       previewWs.binaryType = 'arraybuffer';
     } catch(e){ stopLivePeek(true); return; }
 
@@ -2274,9 +2321,10 @@
     disconnectMainFeed();
 
     const isAv1 = /av1/i.test(codecGroup || '');
-    const targetCodec = isAv1 ? CODEC_AV1 : CODEC_H264;
+    const playback = resolveStreamPlayback(codecGroup);
 
-    if (!isCodecSupported(targetCodec)) {
+    if (!playback) {
+      const targetCodec = isAv1 ? CODEC_AV1 : CODEC_H264;
       logCodecFailure('main-feed', targetCodec, option.label);
       activeMainPath = option.value;
       activeMainOption = option;
@@ -2287,6 +2335,11 @@
       spotlightSection.classList.add('active');
       log(`Cannot open "${option.label}": browser does not support ${isAv1 ? 'AV1' : 'H264'} codec (${targetCodec})`, 'err');
       return;
+    }
+
+    const targetCodec = playback.codec;
+    if (playback.fellBackToH264) {
+      log(`AV1 unsupported on this device — falling back to H.264 for "${option.label}"`, 'evt');
     }
 
     mainManualDisconnect = false;
@@ -2305,7 +2358,7 @@
 
     log(`Opening production feed node for: ${option.label}`);
 
-    mainMediaSource = new MediaSource();
+    mainMediaSource = createMediaSourceForVideo(mainVideo);
     mainVideo.src = URL.createObjectURL(mainMediaSource);
 
     mainMediaSource.addEventListener('sourceopen', () => {
@@ -2316,7 +2369,7 @@
       } catch(e){ logCodecFailure('main-feed-sourceopen', targetCodec, option.label, e); log('Main Codec Buffer failure', 'err'); }
     }, { once: true });
 
-    openMainSocket(option, codecGroup);
+    openMainSocket(option, playback.useAv1);
     startMainCacheSync();
   }
 
@@ -2388,17 +2441,21 @@
     connect() {
       if (this.destroyed) return;
       const isAv1 = /av1/i.test(this.codecGroup || '');
-      const targetCodec = isAv1 ? CODEC_AV1 : CODEC_H264;
+      const playback = resolveStreamPlayback(this.codecGroup);
 
-      if (!isCodecSupported(targetCodec)) {
-        logCodecFailure('multiview', targetCodec, this.option.label);
+      if (!playback) {
+        logCodecFailure('multiview', isAv1 ? CODEC_AV1 : CODEC_H264, this.option.label);
         this._setStatus('error');
         return;
       }
 
+      const targetCodec = playback.codec;
+      this.useAv1 = playback.useAv1;
+      this.video.muted = true;
+      this.video.playsInline = true;
       this._setStatus('connecting');
 
-      this.ms = new MediaSource();
+      this.ms = createMediaSourceForVideo(this.video);
       this.video.src = URL.createObjectURL(this.ms);
 
       this.ms.addEventListener('sourceopen', () => {
@@ -2419,7 +2476,7 @@
     _openSocket() {
       if (this.destroyed) return;
       try {
-        this.ws = new WebSocket(buildStreamSocketUrl(this.option.value, this.codecGroup));
+        this.ws = new WebSocket(buildStreamSocketUrl(this.option.value, this.useAv1 ?? this.codecGroup));
         this.ws.binaryType = 'arraybuffer';
       } catch (e) {
         this._setStatus('error');
