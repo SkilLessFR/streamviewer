@@ -1,0 +1,3266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PragmaticView — Live Casino Stream Lobby</title>
+<link rel="stylesheet" href="pragmaticview.css">
+</head>
+<body>
+
+  <header id="header">
+    <div class="brand-wrap">
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M5 12L9.5 17L16 7L22.5 17L27 12L24.5 23H7.5L5 12Z" fill="url(#pvGold)" stroke="#ffd166" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M16 12.2C14.7 14.3 13.1 15.6 13.1 17.2C13.1 18.4 14 19.3 15.1 19.3C15.5 19.3 15.8 19.1 16 18.9C16.2 19.1 16.5 19.3 16.9 19.3C18 19.3 18.9 18.4 18.9 17.2C18.9 15.6 17.3 14.3 16 12.2Z" fill="#080a0f"/>
+          <rect x="7" y="25" width="18" height="2.4" rx="1.2" fill="#f5b942"/>
+          <defs>
+            <linearGradient id="pvGold" x1="5" y1="7" x2="27" y2="25" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffd166"/>
+              <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="brand">PRAGMATIC<span>VIEW</span></div>
+      <div class="live-counter-pill" id="header-live-pill" title="Active visible tables in lobby">
+        <span class="live-dot"></span>
+        <span id="header-live-count">0</span> Live
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <div class="search-wrap">
+        <input type="text" id="search" placeholder="Search tables or studios…" autocomplete="off">
+        <button type="button" id="btn-clear-search" class="btn-clear-search" title="Clear search" aria-label="Clear search" hidden>✕</button>
+      </div>
+
+      <select id="studio-select" aria-label="Studio complex filter">
+        <option value="all">All Studios</option>
+        <option value="afi">Afi Studios</option>
+        <option value="rahova">Rahova Studios (Studio XX)</option>
+      </select>
+
+      <select id="sort-select" aria-label="Sort tables">
+        <option value="default">Sort: Featured</option>
+        <option value="name_asc">Sort: Name A–Z</option>
+        <option value="name_desc">Sort: Name Z–A</option>
+        <option value="studio_asc">Sort: Studio Group</option>
+      </select>
+
+      <div class="ignore-dropdown-wrapper">
+        <button type="button" class="btn-ignore-trigger" id="btn-toggle-ignored">Hidden Feeds (0) ▼</button>
+        <div class="ignore-dropdown" id="ignored-dropdown-menu"></div>
+      </div>
+
+      <button type="button" class="btn-multiview-trigger" id="btn-multiview-trigger">▦ Multi View</button>
+    </div>
+  </header>
+
+  <nav id="lobby-filter-bar" aria-label="Lobby Filters">
+    <div class="lobby-filter-inner">
+      <div id="category-families" class="category-family-bar" role="tablist" aria-label="Game families"></div>
+      <div id="category-subchips" class="category-subchips-bar" aria-label="Game variants" hidden></div>
+    </div>
+  </nav>
+
+  <div id="multiview-action-bar">
+    <div class="mv-bar-text">Multi View: select up to <span>20</span> tables — <span id="mv-select-count">0</span> selected</div>
+    <div class="mv-bar-btns">
+      <button type="button" class="btn" id="btn-mv-cancel">Cancel</button>
+      <button type="button" class="btn success" id="btn-mv-open">Open Multi View</button>
+    </div>
+  </div>
+
+  <div id="multiview-overlay">
+    <div id="mv-toolbar">
+      <div class="brand">MULTI<span>VIEW</span> — <span id="mv-toolbar-count">0</span> streams</div>
+      <div class="mv-toolbar-hint">Click a tile to zoom in · Hold Shift and click up to 4 tiles, release Shift to split · Drag to reorder</div>
+      <div id="mv-toolbar-btns">
+        <button type="button" class="btn" id="btn-mv-restore" style="display:none;">◱ Back to Grid</button>
+        <button type="button" class="btn danger" id="btn-mv-close">✕ Close Multi View</button>
+      </div>
+    </div>
+    <div id="mv-grid-wrap">
+      <div id="mv-grid"></div>
+    </div>
+  </div>
+
+  <div id="bulk-action-bar">
+    <div class="bulk-bar-text">Multi-Add Mode: Choose tables to place inside <span id="bulk-target-label">...</span></div>
+    <div class="bulk-bar-btns">
+      <button type="button" class="btn" id="btn-bulk-cancel">Cancel</button>
+      <button type="button" class="btn success" id="btn-bulk-save">Save Selection</button>
+    </div>
+  </div>
+
+  <video id="preview-video" muted playsinline style="display:none"></video>
+
+  <section id="spotlight-section">
+    <div class="spotlight-inner">
+      <div id="video-container">
+        <video id="main-video" controls autoplay muted playsinline></video>
+      </div>
+      <div id="spotlight-meta">
+        <div class="spotlight-info">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div id="spotlight-title">No Table Selected</div>
+            <div id="spotlight-badges"></div>
+          </div>
+          <div id="spotlight-path">—</div>
+        </div>
+        <div class="spotlight-actions">
+          <button type="button" class="btn" id="btn-spotlight-mv" title="Open current table in Multi View">▦ Open in Multi View</button>
+          <button type="button" class="btn danger" id="btn-disconnect">Disconnect Feed</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main id="gallery-container">
+    <div class="grid-header-row">
+      <div class="grid-title-group">
+        <div class="section-title" id="grid-count">Available Tables</div>
+        <span id="active-filter-summary" class="filter-summary-text"></span>
+      </div>
+      <div class="grid-actions-group">
+        <span id="cache-status-pill" class="cache-status-pill caching" style="cursor:pointer" title="Saved in browser IndexedDB across launches. Click to clear saved preview cache and re-scan all streams.">Caching 0 / 0</span>
+        <button type="button" class="btn btn-sm" id="btn-refresh-view-cache" title="Re-fetch and update cached preview thumbnails for all tables in the current view">↻ Refresh Current View Cached</button>
+        <button type="button" class="btn btn-sm" id="btn-new-category" title="Create a new category and pick tables">+ New Category</button>
+        <button type="button" class="btn btn-sm" id="btn-export-snapshots" title="Download cached first-frame snapshots as JSON for offline classification">Export Snapshots</button>
+        <button type="button" class="btn btn-sm" id="btn-sync-config" title="Clear local overrides and reload categories &amp; hidden feeds from settings-data.js">Sync Config</button>
+        <button type="button" class="btn btn-sm" id="btn-reset-blocklist" title="Clear all local hidden feeds and categories">Reset Settings</button>
+      </div>
+    </div>
+    <div id="grid"></div>
+    <div id="grid-sentinel" class="grid-sentinel" hidden></div>
+  </main>
+
+  <footer id="debug-drawer">
+    <div id="debug-bar" class="debug-bar">
+      <button type="button" id="btn-toggle-debug" class="debug-toggle-btn">▸ Telemetry &amp; Config</button>
+      <span id="debug-last-msg" class="debug-last-msg">Lobby ready</span>
+      <button type="button" id="btn-download-settings" class="btn btn-xs">Download settings-data.js</button>
+    </div>
+    <div id="log-panel" class="debug-body">
+      <div class="log-stream-box" id="log-stream"></div>
+      <div class="blocklist-json-box">
+        <div class="blocklist-title">
+          <span>settings-data.js Structure</span>
+        </div>
+        <textarea id="json-display" readonly placeholder="{}"></textarea>
+      </div>
+    </div>
+  </footer>
+
+<script src="streams-data.js"></script>
+<script src="settings-data.js"></script>
+<script>
+(function(){
+  const grid = document.getElementById('grid');
+  const gridSentinel = document.getElementById('grid-sentinel');
+  const searchEl = document.getElementById('search');
+  const btnClearSearch = document.getElementById('btn-clear-search');
+  const studioSelectEl = document.getElementById('studio-select');
+  const sortSelectEl = document.getElementById('sort-select');
+  const headerLiveCount = document.getElementById('header-live-count');
+
+  const categoryFamiliesEl = document.getElementById('category-families');
+  const categorySubchipsEl = document.getElementById('category-subchips');
+  const activeFilterSummary = document.getElementById('active-filter-summary');
+
+  const spotlightSection = document.getElementById('spotlight-section');
+  const mainVideo = document.getElementById('main-video');
+  const spotlightTitle = document.getElementById('spotlight-title');
+  const spotlightBadges = document.getElementById('spotlight-badges');
+  const spotlightPath = document.getElementById('spotlight-path');
+  const btnSpotlightMv = document.getElementById('btn-spotlight-mv');
+  const btnDisconnect = document.getElementById('btn-disconnect');
+
+  const cacheStatusPill = document.getElementById('cache-status-pill');
+  const btnRefreshViewCache = document.getElementById('btn-refresh-view-cache');
+  const btnNewCategory = document.getElementById('btn-new-category');
+  const btnExportSnapshots = document.getElementById('btn-export-snapshots');
+  const btnSyncConfig = document.getElementById('btn-sync-config');
+  const btnResetBlocklist = document.getElementById('btn-reset-blocklist');
+
+  const debugDrawer = document.getElementById('debug-drawer');
+  const debugBar = document.getElementById('debug-bar');
+  const btnToggleDebug = document.getElementById('btn-toggle-debug');
+  const debugLastMsg = document.getElementById('debug-last-msg');
+  const logStream = document.getElementById('log-stream');
+  const jsonDisplay = document.getElementById('json-display');
+  const btnDownloadSettings = document.getElementById('btn-download-settings');
+
+  const btnToggleIgnored = document.getElementById('btn-toggle-ignored');
+  const ignoredDropdownMenu = document.getElementById('ignored-dropdown-menu');
+
+  const bulkActionBar = document.getElementById('bulk-action-bar');
+  const bulkTargetLabel = document.getElementById('bulk-target-label');
+  const btnBulkCancel = document.getElementById('btn-bulk-cancel');
+  const btnBulkSave = document.getElementById('btn-bulk-save');
+
+  const btnMultiviewTrigger = document.getElementById('btn-multiview-trigger');
+  const multiviewActionBar = document.getElementById('multiview-action-bar');
+  const mvSelectCount = document.getElementById('mv-select-count');
+  const btnMvCancel = document.getElementById('btn-mv-cancel');
+  const btnMvOpen = document.getElementById('btn-mv-open');
+  const multiviewOverlay = document.getElementById('multiview-overlay');
+  const mvGrid = document.getElementById('mv-grid');
+  const mvToolbarCount = document.getElementById('mv-toolbar-count');
+  const btnMvRestore = document.getElementById('btn-mv-restore');
+  const btnMvClose = document.getElementById('btn-mv-close');
+
+  const CODEC_H264 = 'video/mp4; codecs="avc1.640028, mp4a.40.2"';
+  const CODEC_AV1 = 'video/mp4; codecs="av01.0.04M.08, mp4a.40.2"';
+
+  const GRID_BATCH_SIZE = 72;
+  const SNAPSHOT_CACHE_MAX = 3500;
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function log(msg, cls) {
+    const d = document.createElement('div');
+    d.className = 'l' + (cls ? ' ' + cls : '');
+    d.innerHTML = `<span style="color:var(--dimmer)">[${new Date().toTimeString().slice(0,8)}]</span> ${escapeHtml(msg)}`;
+    logStream.appendChild(d);
+    logStream.scrollTop = logStream.scrollHeight;
+    if (debugLastMsg) {
+      debugLastMsg.textContent = msg;
+      debugLastMsg.className = 'debug-last-msg' + (cls ? ' ' + cls : '');
+    }
+  }
+
+  // --- Codec support detection ---
+  const codecSupportCache = new Map();
+  function isCodecSupported(codec) {
+    if (codecSupportCache.has(codec)) return codecSupportCache.get(codec);
+    let supported = false;
+    try { supported = MediaSource.isTypeSupported(codec); } catch(e) { supported = false; }
+    codecSupportCache.set(codec, supported);
+    return supported;
+  }
+
+  const codecFailureWarned = new Set();
+  function logCodecFailure(context, targetCodec, label, err) {
+    console.error(`[${context}] Codec/SourceBuffer failure for "${label}" using codec: ${targetCodec}`, err || '(no browser exception - isTypeSupported returned false)');
+    const warnKey = context + '::' + targetCodec;
+    if (!codecFailureWarned.has(warnKey)) {
+      codecFailureWarned.add(warnKey);
+      log(`Codec unsupported/failed (${context}): "${targetCodec}" — check console for full detail. First seen on: ${label}`, 'err');
+    }
+  }
+
+  function buildStreamSocketUrl(url, codecGroup) {
+    const isAv1 = /av1/i.test(codecGroup || '');
+    if (!isAv1) return url;
+    return url + (url.indexOf('?') === -1 ? '?' : '&') + 'type=2';
+  }
+
+  let activeMainPath = null;
+  let activeMainOption = null;
+  let activeMainGroup = null;
+  let mainWs = null;
+  let mainMediaSource = null;
+  let mainSourceBuffer = null;
+  let mainAppendQueue = [];
+
+  const previewVideo = document.getElementById('preview-video');
+  let previewWs = null;
+  let previewMediaSource = null;
+  let previewSourceBuffer = null;
+  let previewAppendQueue = [];
+  let previewRenderLoop = null;
+  let activePreviewCanvas = null;
+  let activePreviewUrl = null;
+  let previewObjectUrl = null;
+  let previewDecodedAnyFrame = false;
+  let hoverIntentTimer = null;
+
+  let autoLoadQueue = [];
+  let isAutoLoading = false;
+  let currentBulkCategory = null;
+  let bulkSelectedUrls = new Set();
+
+  // --- Two-Tier Category & Progressive Grid State ---
+  let activeFamily = 'all';
+  let activeSubCategory = null;
+  let currentFilteredItems = [];
+  let renderedCount = 0;
+  let currentIsViewingHidden = false;
+
+  // --- Persistent Snapshot Cache (IndexedDB + in-memory Map, LRU capped at 3500 entries, no TTL) ---
+  const SNAPSHOT_DB_NAME = 'PragmaticViewCacheDB';
+  const SNAPSHOT_DB_VERSION = 1;
+  const SNAPSHOT_STORE_NAME = 'snapshots';
+  let snapshotDbPromise = null;
+
+  const snapshotCache = new Map();
+  const snapshotFailedSet = new Set();
+  const snapshotUnsupportedSet = new Set();
+  const snapshotInFlightSet = new Set();
+  const queuedUrlSet = new Set();
+  const mountedCardCanvases = new Map(); // url -> canvas (currently mounted in #grid)
+
+  const frameCaptureCanvas = document.createElement('canvas');
+  frameCaptureCanvas.width = 360;
+  frameCaptureCanvas.height = 225;
+  const frameCaptureCtx = frameCaptureCanvas.getContext('2d');
+
+  function openSnapshotDb() {
+    if (snapshotDbPromise) return snapshotDbPromise;
+    snapshotDbPromise = new Promise((resolve) => {
+      try {
+        if (typeof indexedDB === 'undefined') {
+          resolve(null);
+          return;
+        }
+        const req = indexedDB.open(SNAPSHOT_DB_NAME, SNAPSHOT_DB_VERSION);
+        req.onupgradeneeded = (ev) => {
+          const db = ev.target.result;
+          if (!db.objectStoreNames.contains(SNAPSHOT_STORE_NAME)) {
+            db.createObjectStore(SNAPSHOT_STORE_NAME, { keyPath: 'url' });
+          }
+        };
+        req.onsuccess = (ev) => {
+          const db = ev.target.result;
+          db.onversionchange = () => {
+            try { db.close(); } catch (e) {}
+            snapshotDbPromise = null;
+          };
+          resolve(db);
+        };
+        req.onerror = () => resolve(null);
+        req.onblocked = () => resolve(null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+    return snapshotDbPromise;
+  }
+
+  function idbPutSnapshotRecord(record) {
+    if (!record || !record.url) return;
+    openSnapshotDb().then((db) => {
+      if (!db) return;
+      try {
+        const tx = db.transaction(SNAPSHOT_STORE_NAME, 'readwrite');
+        tx.objectStore(SNAPSHOT_STORE_NAME).put(record);
+      } catch (e) {}
+    });
+  }
+
+  function idbClearAllSnapshots() {
+    return openSnapshotDb().then((db) => {
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(SNAPSHOT_STORE_NAME, 'readwrite');
+          tx.objectStore(SNAPSHOT_STORE_NAME).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+          tx.onabort = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    });
+  }
+
+  function idbDeleteSnapshotRecords(urls) {
+    const urlList = urls ? Array.from(urls) : [];
+    if (urlList.length === 0) return Promise.resolve();
+    return openSnapshotDb().then((db) => {
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(SNAPSHOT_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(SNAPSHOT_STORE_NAME);
+          for (const u of urlList) {
+            if (u) store.delete(u);
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+          tx.onabort = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    });
+  }
+
+  function hydrateSnapshotsFromDb() {
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        resolve();
+      };
+      const timeoutId = setTimeout(done, 2000);
+
+      openSnapshotDb().then((db) => {
+        if (!db) { done(); return; }
+        try {
+          const tx = db.transaction(SNAPSHOT_STORE_NAME, 'readonly');
+          const req = tx.objectStore(SNAPSHOT_STORE_NAME).getAll();
+          req.onsuccess = () => {
+            const records = Array.isArray(req.result) ? req.result : [];
+            for (const rec of records) {
+              if (!rec || !rec.url) continue;
+              if (rec.status === 'ready' && rec.dataUrl) {
+                setSnapshotCache(rec.url, { dataUrl: rec.dataUrl, timestamp: rec.timestamp || Date.now() }, false);
+              } else if (rec.status === 'failed') {
+                snapshotFailedSet.add(rec.url);
+              } else if (rec.status === 'unsupported') {
+                snapshotFailedSet.add(rec.url);
+                snapshotUnsupportedSet.add(rec.url);
+              }
+            }
+            done();
+          };
+          req.onerror = () => done();
+        } catch (e) {
+          done();
+        }
+      });
+    });
+  }
+
+  function setSnapshotCache(url, entry, persist = true) {
+    if (snapshotCache.has(url)) snapshotCache.delete(url);
+    snapshotCache.set(url, entry);
+    while (snapshotCache.size > SNAPSHOT_CACHE_MAX) {
+      const oldestKey = snapshotCache.keys().next().value;
+      snapshotCache.delete(oldestKey);
+    }
+    if (persist) {
+      idbPutSnapshotRecord({
+        url,
+        status: 'ready',
+        dataUrl: entry.dataUrl,
+        timestamp: entry.timestamp || Date.now()
+      });
+    }
+  }
+
+  function updateCacheStatusPill() {
+    if (!cacheStatusPill) return;
+    const total = uniqueStreams.length;
+    const done = snapshotCache.size + snapshotFailedSet.size;
+    if (autoLoadQueue.length === 0 && snapshotInFlightSet.size === 0) {
+      cacheStatusPill.classList.remove('caching');
+      cacheStatusPill.classList.add('done');
+      cacheStatusPill.textContent = `✓ Cached (${snapshotCache.size})`;
+    } else {
+      cacheStatusPill.classList.remove('done');
+      cacheStatusPill.classList.add('caching');
+      cacheStatusPill.textContent = `Caching ${Math.min(done, total)} / ${total}`;
+    }
+  }
+
+  function paintFailedCanvas(canvas, isUnsupported, isAv1) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (isUnsupported) {
+      ctx.fillStyle = 'rgba(11, 13, 15, 0.85)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = varColor('--error');
+      ctx.font = '9px ui-monospace, monospace';
+      ctx.fillText('CODEC UNSUPPORTED', 10, 20);
+      ctx.fillStyle = varColor('--dimmer');
+      ctx.fillText(isAv1 ? 'AV1' : 'H264', 10, 34);
+    } else {
+      ctx.fillStyle = 'rgba(11, 13, 15, 0.8)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = varColor('--error');
+      ctx.font = '9px ui-monospace, monospace';
+      ctx.fillText('TIMEOUT / OFFLINE', 10, 20);
+    }
+  }
+
+  function saveVideoFrameToCacheAndCard(url, videoEl) {
+    if (!url || !videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return false;
+    try {
+      frameCaptureCtx.drawImage(videoEl, 0, 0, frameCaptureCanvas.width, frameCaptureCanvas.height);
+      const dataUrl = frameCaptureCanvas.toDataURL('image/jpeg', 0.76);
+      snapshotFailedSet.delete(url);
+      snapshotUnsupportedSet.delete(url);
+      setSnapshotCache(url, { dataUrl, timestamp: Date.now() });
+      updateCacheStatusPill();
+      const mc = mountedCardCanvases.get(url);
+      if (mc && document.body.contains(mc) && activePreviewCanvas !== mc) {
+        const mcCtx = mc.getContext('2d');
+        mcCtx.drawImage(frameCaptureCanvas, 0, 0, mc.width, mc.height);
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function paintCachedSnapshot(canvas, dataUrl) {
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.onload = () => {
+      try { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); } catch(e){}
+    };
+    img.src = dataUrl;
+  }
+
+  function cloneSavedHiddenFeeds() {
+    if (typeof SAVED_SETTINGS !== 'undefined' && Array.isArray(SAVED_SETTINGS.hidden_feeds)) {
+      return SAVED_SETTINGS.hidden_feeds.slice();
+    }
+    return [];
+  }
+
+  function cloneSavedCategories() {
+    const out = {};
+    if (typeof SAVED_SETTINGS !== 'undefined' && SAVED_SETTINGS.categories && typeof SAVED_SETTINGS.categories === 'object') {
+      for (const k of Object.keys(SAVED_SETTINGS.categories)) {
+        out[k] = Array.isArray(SAVED_SETTINGS.categories[k]) ? SAVED_SETTINGS.categories[k].slice() : [];
+      }
+    }
+    return out;
+  }
+
+  let ignoredTablesList = [];
+  try {
+    const stored = localStorage.getItem('monitor_ignored_urls');
+    if (stored) {
+      ignoredTablesList = JSON.parse(stored);
+    } else {
+      ignoredTablesList = cloneSavedHiddenFeeds();
+    }
+  } catch(e) { ignoredTablesList = []; }
+
+  let customCategories = {};
+  try {
+    const storedCats = localStorage.getItem('monitor_custom_categories');
+    if (storedCats) {
+      customCategories = JSON.parse(storedCats);
+    } else {
+      customCategories = cloneSavedCategories();
+    }
+  } catch(e) { customCategories = {}; }
+
+  let ignoredUrlSet = new Set(ignoredTablesList);
+  function rebuildIgnoredSet() {
+    ignoredUrlSet = new Set(ignoredTablesList);
+  }
+
+  // Fast O(1) category lookup: Map<url, categoryName>
+  const urlToCategoryMap = new Map();
+  function rebuildCategoryLookup() {
+    urlToCategoryMap.clear();
+    for (const catName of Object.keys(customCategories)) {
+      const urls = customCategories[catName];
+      if (!Array.isArray(urls)) continue;
+      for (const u of urls) {
+        if (!urlToCategoryMap.has(u)) {
+          urlToCategoryMap.set(u, catName);
+        }
+      }
+    }
+  }
+  rebuildCategoryLookup();
+
+  // Pre-deduplicated stream list preserving STREAM_DIRECTORY order
+  const uniqueStreams = [];
+  if (typeof STREAM_DIRECTORY !== 'undefined' && Array.isArray(STREAM_DIRECTORY)) {
+    const seen = new Set();
+    for (const group of STREAM_DIRECTORY) {
+      const isRahova = /studio/i.test(group.label || '');
+      const opts = Array.isArray(group.options) ? group.options : [];
+      for (const opt of opts) {
+        if (!opt || !opt.value || seen.has(opt.value)) continue;
+        seen.add(opt.value);
+        uniqueStreams.push({
+          option: opt,
+          groupLabel: group.label || '',
+          isRahova: isRahova,
+          searchHaystack: `${opt.label || ''} ${group.label || ''}`.toLowerCase()
+        });
+      }
+    }
+  }
+
+  function getSettingsPayload() {
+    return {
+      hidden_feeds: ignoredTablesList,
+      categories: customCategories
+    };
+  }
+
+  function parseGroupLabel(url) {
+    if (!url) return 'Unknown';
+    if (url.includes('34.245.97.22')) return 'Direct Nodes';
+    const parts = url.split('/');
+    const endpoint = parts[parts.length - 1];
+    const primaryMatch = endpoint.match(/^([A-Za-z0-9.]+)/);
+    if (primaryMatch) {
+      let id = primaryMatch[1];
+      if (id.includes('.')) {
+        const base = id.split('.');
+        if (base[0].match(/[0-9]+/)) return base[0];
+      }
+      const prefix = id.match(/^([A-Za-z]+[0-9]+)/);
+      return prefix ? prefix[1] : id;
+    }
+    return 'Misc Data';
+  }
+
+  function updateBlocklistTelemetry() {
+    const payload = getSettingsPayload();
+    jsonDisplay.value = JSON.stringify(payload, null, 2);
+    btnToggleIgnored.textContent = `Hidden Feeds (${ignoredTablesList.length}) ▼`;
+
+    if (ignoredTablesList.length === 0) {
+      ignoredDropdownMenu.innerHTML = `<div style="color:var(--dimmer); font-size:11px; padding:6px; text-align:center;">No tables hidden.</div>`;
+      return;
+    }
+
+    const groupMap = {};
+    ignoredTablesList.forEach(url => {
+      const gName = parseGroupLabel(url);
+      if (!groupMap[gName]) groupMap[gName] = [];
+      groupMap[gName].push(url);
+    });
+
+    let dropdownHtml = '';
+    const sortedKeys = Object.keys(groupMap).sort();
+    for (const category of sortedKeys) {
+      dropdownHtml += `
+        <div class="url-group">
+          <h4>${escapeHtml(category)} (${groupMap[category].length})</h4>
+          <ul>
+            ${groupMap[category].map(url => `<li>${escapeHtml(url)}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+    }
+    ignoredDropdownMenu.innerHTML = dropdownHtml;
+  }
+
+  btnDownloadSettings.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const fileContent = "const SAVED_SETTINGS = " + JSON.stringify(getSettingsPayload(), null, 2) + ";";
+    const dataStr = "data:text/javascript;charset=utf-8," + encodeURIComponent(fileContent);
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", "settings-data.js");
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    log('Exported settings configuration as settings-data.js file.', 'evt');
+  });
+
+  function getCategoryBadgeVariant(catName) {
+    if (!catName) return '';
+    if (/\bprive\b/i.test(catName)) return 'vip';
+    if (/speed/i.test(catName)) return 'speed';
+    if (/game\s*show/i.test(catName)) return 'gameshow';
+    if (/roulette/i.test(catName)) return 'roulette';
+    if (/blackjack/i.test(catName)) return 'blackjack';
+    if (/baccarat/i.test(catName)) return 'baccarat';
+    if (/bac-?bo|sic-?bo|dice/i.test(catName)) return 'dice';
+    if (/poker/i.test(catName)) return 'poker';
+    return '';
+  }
+
+  function renderBadgesInto(container, url) {
+    if (!container) return;
+    container.innerHTML = '';
+
+    const catName = urlToCategoryMap.get(url);
+    if (catName) {
+      const catBadge = document.createElement('span');
+      const variant = getCategoryBadgeVariant(catName);
+      catBadge.className = 'card-badge cat-badge' + (variant ? ' ' + variant : '');
+      catBadge.textContent = (/\bprive\b/i.test(catName) ? '👑 ' : '') + catName;
+      container.appendChild(catBadge);
+    }
+  }
+
+  function refreshCardPresentation(url) {
+    const cards = grid.querySelectorAll('.table-card');
+    for (const card of cards) {
+      if (card.dataset.streamUrl === url) {
+        const catName = urlToCategoryMap.get(url);
+        card.classList.toggle('vip-card', Boolean(catName && /\bprive\b/i.test(catName)));
+        const badgesBox = card.querySelector('.card-badges');
+        renderBadgesInto(badgesBox, url);
+      }
+    }
+    if (activeMainPath === url) {
+      renderBadgesInto(spotlightBadges, url);
+    }
+  }
+
+  function matchesBaseFilters(item, query, studioVal) {
+    if (query && !item.searchHaystack.includes(query)) return false;
+    if (studioVal === 'rahova' && !item.isRahova) return false;
+    if (studioVal === 'afi' && item.isRahova) return false;
+    return true;
+  }
+
+  // ---- Dynamic Two-Tier Category Hierarchy ----
+  function getFamilySvg(id) {
+    const base = 'viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+    if (id === 'all') {
+      return `<svg ${base}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`;
+    }
+    if (id === 'vip') {
+      return `<svg ${base}><path d="M3 8l4.5 4.5L12 5l4.5 7.5L21 8l-2 10H5L3 8z"/><line x1="5" y1="21" x2="19" y2="21"/></svg>`;
+    }
+    if (id === 'blackjack') {
+      return `<svg ${base}><rect x="4" y="5" width="11" height="15" rx="2"/><path d="M15 7h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7"/><path d="M9.5 10.2c-.9 1.4-2 2.2-2 3.3 0 .8.6 1.4 1.3 1.4.4 0 .6-.2.7-.4.1.2.3.4.7.4.7 0 1.3-.6 1.3-1.4 0-1.1-1.1-1.9-2-3.3z" fill="currentColor" stroke="none"/></svg>`;
+    }
+    if (id === 'roulette') {
+      return `<svg ${base}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><line x1="12" y1="3" x2="12" y2="7.5"/><line x1="12" y1="16.5" x2="12" y2="21"/><line x1="3" y1="12" x2="7.5" y2="12"/><line x1="16.5" y1="12" x2="21" y2="12"/></svg>`;
+    }
+    if (id === 'baccarat') {
+      return `<svg ${base}><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M12 8.5l3 3.5-3 3.5-3-3.5 3-3.5z" fill="currentColor" stroke="none"/></svg>`;
+    }
+    if (id === 'gameshow') {
+      return `<svg ${base}><polygon points="12 3 14.8 8.8 21.2 9.7 16.6 14.2 17.7 20.5 12 17.5 6.3 20.5 7.4 14.2 2.8 9.7 9.2 8.8 12 3"/></svg>`;
+    }
+    if (id === 'dice') {
+      return `<svg ${base}><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/></svg>`;
+    }
+    if (id === 'poker') {
+      return `<svg ${base}><path d="M12 3.5C8.8 7.5 5 10.2 5 13.8a3.8 3.8 0 0 0 6.1 3c-.2 1.5-.8 2.7-1.9 3.7h5.6c-1.1-1-1.7-2.2-1.9-3.7a3.8 3.8 0 0 0 6.1-3c0-3.6-3.8-6.3-7-10.3z"/></svg>`;
+    }
+    if (id === 'uncategorized') {
+      return `<svg ${base}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>`;
+    }
+    if (id === 'hidden_feeds') {
+      return `<svg ${base}><path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-5 0-9.27-3.11-11-7.5a11.7 11.7 0 0 1 4.18-5.16"/><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c5 0 9.27 3.11 11 7.5a11.8 11.8 0 0 1-2.52 3.87"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+    }
+    return `<svg ${base}><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>`;
+  }
+
+  function orderWithPreferred(catNames, preferredOrder) {
+    const prefIdx = new Map();
+    preferredOrder.forEach((name, idx) => prefIdx.set(name.toLowerCase(), idx));
+    return catNames.slice().sort((a, b) => {
+      const ia = prefIdx.has(a.toLowerCase()) ? prefIdx.get(a.toLowerCase()) : 999;
+      const ib = prefIdx.has(b.toLowerCase()) ? prefIdx.get(b.toLowerCase()) : 999;
+      if (ia !== ib) return ia - ib;
+      return a.localeCompare(b);
+    });
+  }
+
+  function sumFamilyCounts(cats, catCounts) {
+    let total = 0;
+    const seen = new Set();
+    for (const c of cats) {
+      if (seen.has(c)) continue;
+      seen.add(c);
+      total += (catCounts.get(c) || 0);
+    }
+    return total;
+  }
+
+  function buildCategoryHierarchy(catCounts, allCount, uncategorizedCount, hiddenCount) {
+    const allCatNames = Object.keys(customCategories);
+    const families = [];
+    const claimed = new Set();
+
+    families.push({
+      id: 'all',
+      iconId: 'all',
+      label: 'All Lobby',
+      cats: [],
+      catSet: new Set(),
+      count: allCount,
+      cls: ''
+    });
+
+    const vipCats = orderWithPreferred(
+      allCatNames.filter(c => /\bprive\b/i.test(c)),
+      ['Prive Roulette', 'Prive Blackjack', 'Prive Baccarat']
+    );
+    const vipCount = sumFamilyCounts(vipCats, catCounts);
+    if (vipCount >= 1 || activeFamily === 'vip') {
+      vipCats.forEach(c => claimed.add(c));
+      families.push({
+        id: 'vip',
+        iconId: 'vip',
+        label: 'VIP / Privé',
+        cats: vipCats,
+        catSet: new Set(vipCats),
+        count: vipCount,
+        cls: 'is-vip'
+      });
+    }
+
+    const familySpecs = [
+      { id: 'blackjack', label: 'Blackjack', re: /blackjack/i, order: ['Blackjack', 'Speed Blackjack', 'Prive Blackjack'] },
+      { id: 'roulette', label: 'Roulette', re: /roulette/i, order: ['Roulette', 'Auto Roulettes', 'Prive Roulette'] },
+      { id: 'baccarat', label: 'Baccarat', re: /baccarat/i, order: ['Baccarat', 'Prive Baccarat'] },
+      { id: 'gameshow', label: 'Gameshows', re: /game\s*show/i, order: ['Gameshow'] },
+      { id: 'dice', label: 'Dice', re: /sic-?bo|bac-?bo|dice/i, order: ['Bac-Bo', 'Sic-Bo'] },
+      { id: 'poker', label: 'Poker', re: /poker/i, order: ['Poker'] }
+    ];
+
+    for (const spec of familySpecs) {
+      const matched = orderWithPreferred(
+        allCatNames.filter(c => spec.re.test(c)),
+        spec.order
+      );
+      if (matched.length > 0) {
+        matched.forEach(c => claimed.add(c));
+        families.push({
+          id: spec.id,
+          iconId: spec.id,
+          label: spec.label,
+          cats: matched,
+          catSet: new Set(matched),
+          count: sumFamilyCounts(matched, catCounts),
+          cls: ''
+        });
+      }
+    }
+
+    const customOnly = allCatNames.filter(c => !claimed.has(c)).sort((a, b) => a.localeCompare(b));
+    for (const catName of customOnly) {
+      families.push({
+        id: 'family:' + catName,
+        iconId: 'custom',
+        label: catName,
+        cats: [catName],
+        catSet: new Set([catName]),
+        count: catCounts.get(catName) || 0,
+        cls: ''
+      });
+    }
+
+    if (uncategorizedCount > 0 || activeFamily === 'uncategorized') {
+      families.push({
+        id: 'uncategorized',
+        iconId: 'uncategorized',
+        label: 'Uncategorized',
+        cats: [],
+        catSet: new Set(),
+        count: uncategorizedCount,
+        cls: ''
+      });
+    }
+
+    families.push({
+      id: 'hidden_feeds',
+      iconId: 'hidden_feeds',
+      label: 'Hidden',
+      cats: [],
+      catSet: new Set(),
+      count: hiddenCount,
+      cls: 'is-hidden-feed'
+    });
+
+    return families;
+  }
+
+  function computeLobbyCounts() {
+    const query = searchEl.value.trim().toLowerCase();
+    const studioVal = studioSelectEl.value;
+    let allCount = 0;
+    let hiddenCount = 0;
+    let uncategorizedCount = 0;
+    const catCounts = new Map();
+
+    for (const item of uniqueStreams) {
+      if (!matchesBaseFilters(item, query, studioVal)) continue;
+      const url = item.option.value;
+      if (ignoredUrlSet.has(url)) {
+        hiddenCount++;
+        continue;
+      }
+      allCount++;
+      const cat = urlToCategoryMap.get(url);
+      if (cat) {
+        catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+      } else {
+        uncategorizedCount++;
+      }
+    }
+
+    return { catCounts, allCount, uncategorizedCount, hiddenCount };
+  }
+
+  function renderCategoryBars(families, catCounts) {
+    categoryFamiliesEl.innerHTML = '';
+    for (const fam of families) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'family-tab' + (fam.cls ? ' ' + fam.cls : '') + (activeFamily === fam.id ? ' active' : '');
+      btn.dataset.family = fam.id;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', activeFamily === fam.id ? 'true' : 'false');
+
+      const iconSpan = document.createElement('span');
+      iconSpan.className = 'family-tab-icon';
+      iconSpan.innerHTML = getFamilySvg(fam.iconId);
+
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'family-tab-label';
+      labelSpan.textContent = fam.label;
+
+      const countSpan = document.createElement('span');
+      countSpan.className = 'family-tab-count';
+      countSpan.textContent = String(fam.count);
+
+      btn.appendChild(iconSpan);
+      btn.appendChild(labelSpan);
+      btn.appendChild(countSpan);
+
+      btn.addEventListener('click', () => {
+        if (activeFamily === fam.id && activeSubCategory === (fam.cats.length === 1 ? fam.cats[0] : null)) return;
+        activeFamily = fam.id;
+        activeSubCategory = (fam.cats.length === 1 ? fam.cats[0] : null);
+        renderGrid();
+      });
+
+      categoryFamiliesEl.appendChild(btn);
+    }
+
+    const activeFamObj = families.find(f => f.id === activeFamily);
+    if (!activeFamObj || activeFamObj.cats.length < 2) {
+      categorySubchipsEl.hidden = true;
+      categorySubchipsEl.innerHTML = '';
+      return activeFamObj;
+    }
+
+    categorySubchipsEl.hidden = false;
+    categorySubchipsEl.innerHTML = '';
+
+    const lbl = document.createElement('span');
+    lbl.className = 'subchips-label';
+    lbl.textContent = 'Variants:';
+    categorySubchipsEl.appendChild(lbl);
+
+    const allChip = document.createElement('button');
+    allChip.type = 'button';
+    allChip.className = 'subcat-chip' + (activeSubCategory === null ? ' active' : '');
+    allChip.innerHTML = `<span>All ${escapeHtml(activeFamObj.label)}</span><span class="subcat-chip-count">${activeFamObj.count}</span>`;
+    allChip.addEventListener('click', () => {
+      if (activeSubCategory === null) return;
+      activeSubCategory = null;
+      renderGrid();
+    });
+    categorySubchipsEl.appendChild(allChip);
+
+    for (const catName of activeFamObj.cats) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      const isVip = /\bprive\b/i.test(catName);
+      const isSpeed = /speed/i.test(catName);
+      chip.className = 'subcat-chip'
+        + (isVip ? ' is-vip' : '')
+        + (isSpeed ? ' is-speed' : '')
+        + (activeSubCategory === catName ? ' active' : '');
+      const count = catCounts.get(catName) || 0;
+      chip.innerHTML = `<span>${escapeHtml(catName)}</span><span class="subcat-chip-count">${count}</span>`;
+      chip.addEventListener('click', () => {
+        if (activeSubCategory === catName) return;
+        activeSubCategory = catName;
+        renderGrid();
+      });
+      categorySubchipsEl.appendChild(chip);
+    }
+
+    const actionsWrap = document.createElement('div');
+    actionsWrap.className = 'subcat-actions';
+
+    const bulkBtn = document.createElement('button');
+    bulkBtn.type = 'button';
+    bulkBtn.className = 'subcat-action-btn';
+    bulkBtn.textContent = '⚡ Bulk Edit';
+    bulkBtn.title = 'Bulk edit table membership for this variant';
+    bulkBtn.addEventListener('click', () => {
+      initializeBulkMode(activeSubCategory || activeFamObj.cats[0]);
+    });
+
+    const newBtn = document.createElement('button');
+    newBtn.type = 'button';
+    newBtn.className = 'subcat-action-btn';
+    newBtn.textContent = '+ New Category';
+    newBtn.title = 'Create a new category and pick tables';
+    newBtn.addEventListener('click', () => {
+      const targetName = prompt('Enter new category name to select tables for:');
+      if (targetName && targetName.trim()) initializeBulkMode(targetName.trim());
+    });
+
+    actionsWrap.appendChild(bulkBtn);
+    actionsWrap.appendChild(newBtn);
+    categorySubchipsEl.appendChild(actionsWrap);
+
+    return activeFamObj;
+  }
+
+  function refreshFilterBars() {
+    const { catCounts, allCount, uncategorizedCount, hiddenCount } = computeLobbyCounts();
+    const families = buildCategoryHierarchy(catCounts, allCount, uncategorizedCount, hiddenCount);
+    if (!families.some(f => f.id === activeFamily)) {
+      activeFamily = 'all';
+      activeSubCategory = null;
+    }
+    const activeFamObj = families.find(f => f.id === activeFamily);
+    if (activeFamObj && activeSubCategory && !activeFamObj.catSet.has(activeSubCategory)) {
+      activeSubCategory = activeFamObj.cats.length === 1 ? activeFamObj.cats[0] : null;
+    }
+    renderCategoryBars(families, catCounts);
+    return activeFamObj;
+  }
+
+  function matchesActiveCategory(url, activeFamObj) {
+    if (activeFamily === 'all' || activeFamily === 'hidden_feeds') return true;
+    const assignedCat = urlToCategoryMap.get(url);
+    if (activeFamily === 'uncategorized') return !assignedCat;
+    if (activeSubCategory) return assignedCat === activeSubCategory;
+    if (activeFamObj && activeFamObj.catSet.size > 0) {
+      return assignedCat ? activeFamObj.catSet.has(assignedCat) : false;
+    }
+    return true;
+  }
+
+  function updateFilterSummary(activeFamObj, totalMatched) {
+    const parts = [];
+    if (activeFamily === 'hidden_feeds') parts.push('Hidden Feeds');
+    else if (activeFamily === 'uncategorized') parts.push('Uncategorized');
+    else if (activeFamily !== 'all') {
+      if (activeSubCategory) parts.push(activeSubCategory);
+      else if (activeFamObj) parts.push(activeFamObj.label);
+    }
+
+    if (studioSelectEl.value === 'afi') parts.push('Afi Studios');
+    else if (studioSelectEl.value === 'rahova') parts.push('Rahova Studios');
+
+    const q = searchEl.value.trim();
+    if (q) parts.push(`"${q}"`);
+
+    if (parts.length === 0) {
+      activeFilterSummary.textContent = `${totalMatched} live-ready lobby tables`;
+    } else {
+      activeFilterSummary.textContent = `Filtered by: ${parts.join(' · ')}`;
+    }
+  }
+
+  function detachFromOtherCategories(url, keepCatName) {
+    const removedFrom = [];
+    for (const existingCat of Object.keys(customCategories)) {
+      if (existingCat === keepCatName) continue;
+      if (customCategories[existingCat] && customCategories[existingCat].includes(url)) {
+        customCategories[existingCat] = customCategories[existingCat].filter(item => item !== url);
+        if (customCategories[existingCat].length === 0) {
+          delete customCategories[existingCat];
+        }
+        removedFrom.push(existingCat);
+      }
+    }
+    return removedFrom;
+  }
+
+  function saveToCategory(catName, url, label) {
+    const cleanCat = catName.trim();
+    if (!cleanCat) return;
+
+    const removedFrom = detachFromOtherCategories(url, cleanCat);
+
+    if (!customCategories[cleanCat]) {
+      customCategories[cleanCat] = [];
+    }
+
+    const alreadyInTarget = customCategories[cleanCat].includes(url);
+    if (!alreadyInTarget) {
+      customCategories[cleanCat].push(url);
+    }
+    if (!alreadyInTarget || removedFrom.length > 0) {
+      localStorage.setItem('monitor_custom_categories', JSON.stringify(customCategories));
+      const movedNote = removedFrom.length ? ` (removed from: ${removedFrom.join(', ')})` : '';
+      log(`Assigned table [${label}] to custom category [${cleanCat}]${movedNote}`, 'evt');
+      rebuildCategoryLookup();
+      updateBlocklistTelemetry();
+
+      if (activeFamily !== 'all' && activeFamily !== 'hidden_feeds') {
+        renderGrid();
+      } else {
+        refreshCardPresentation(url);
+        refreshFilterBars();
+      }
+    }
+  }
+
+  function removeFromCategory(catName, url, label) {
+    if (customCategories[catName]) {
+      customCategories[catName] = customCategories[catName].filter(item => item !== url);
+      if (customCategories[catName].length === 0) {
+        delete customCategories[catName];
+      }
+      localStorage.setItem('monitor_custom_categories', JSON.stringify(customCategories));
+      log(`Removed table [${label}] from category [${catName}]`, 'err');
+      rebuildCategoryLookup();
+      updateBlocklistTelemetry();
+
+      if (activeFamily !== 'all' && activeFamily !== 'hidden_feeds') {
+        renderGrid();
+      } else {
+        refreshCardPresentation(url);
+        refreshFilterBars();
+      }
+    }
+  }
+
+  function initializeBulkMode(targetCategory) {
+    currentBulkCategory = targetCategory.trim();
+    if (!currentBulkCategory) return;
+
+    bulkSelectedUrls = new Set(customCategories[currentBulkCategory] || []);
+    document.body.classList.add('bulk-mode');
+    bulkTargetLabel.textContent = `"${currentBulkCategory}"`;
+    bulkActionBar.classList.add('active');
+
+    document.querySelectorAll('.table-card').forEach(card => {
+      const chk = card.querySelector('.card-bulk-checkbox');
+      const url = card.getAttribute('data-stream-url');
+      if (chk && url) {
+        chk.checked = bulkSelectedUrls.has(url);
+      }
+    });
+    log(`Entered bulk assignment operation viewport structure for target: [${currentBulkCategory}]`, 'evt');
+  }
+
+  function terminateBulkMode() {
+    document.body.classList.remove('bulk-mode');
+    bulkActionBar.classList.remove('active');
+    currentBulkCategory = null;
+    bulkSelectedUrls.clear();
+  }
+
+  btnBulkCancel.addEventListener('click', () => {
+    terminateBulkMode();
+    log('Bulk assignment grouping cancelled.');
+  });
+
+  btnBulkSave.addEventListener('click', () => {
+    if (!currentBulkCategory) return;
+
+    const urlsToSave = Array.from(bulkSelectedUrls);
+    for (const url of urlsToSave) {
+      detachFromOtherCategories(url, currentBulkCategory);
+    }
+
+    if (urlsToSave.length > 0) {
+      customCategories[currentBulkCategory] = urlsToSave;
+    } else {
+      delete customCategories[currentBulkCategory];
+    }
+
+    localStorage.setItem('monitor_custom_categories', JSON.stringify(customCategories));
+    log(`Successfully committed bulk updates for [${currentBulkCategory}] (${urlsToSave.length} tables).`, 'evt');
+    terminateBulkMode();
+    rebuildCategoryLookup();
+    updateBlocklistTelemetry();
+    renderGrid();
+  });
+
+  function openCategoryCardMenu(e, card, url, label) {
+    e.stopPropagation();
+
+    document.querySelectorAll('.card-category-menu').forEach(m => m.remove());
+
+    const anchorRect = e.currentTarget.getBoundingClientRect();
+    const menu = document.createElement('div');
+    menu.className = 'card-category-menu';
+    menu.addEventListener('click', (ev) => ev.stopPropagation());
+
+    const existingCategories = Object.keys(customCategories).sort();
+    const currentCats = existingCategories.filter(c => customCategories[c].includes(url));
+
+    if (currentCats.length > 0) {
+      const curTitle = document.createElement('div');
+      curTitle.className = 'card-menu-section-title';
+      curTitle.textContent = 'Current (click to remove):';
+      menu.appendChild(curTitle);
+
+      currentCats.forEach(catName => {
+        const catItem = document.createElement('div');
+        catItem.className = 'card-category-item remove-action';
+        catItem.textContent = `✓ ${catName}  ✕`;
+        catItem.title = `Remove from ${catName}`;
+        catItem.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          menu.remove();
+          removeFromCategory(catName, url, label);
+        });
+        menu.appendChild(catItem);
+      });
+    }
+
+    const moveTitle = document.createElement('div');
+    moveTitle.className = 'card-menu-section-title';
+    moveTitle.textContent = currentCats.length > 0 ? 'Move To Category:' : 'Assign To Category:';
+    menu.appendChild(moveTitle);
+
+    let itemsAdded = 0;
+    existingCategories.forEach(catName => {
+      if (!customCategories[catName].includes(url)) {
+        itemsAdded++;
+        const catItem = document.createElement('div');
+        catItem.className = 'card-category-item';
+        catItem.textContent = `+ ${catName}`;
+        catItem.title = catName;
+        catItem.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          menu.remove();
+          saveToCategory(catName, url, label);
+        });
+        menu.appendChild(catItem);
+      }
+    });
+    if (itemsAdded === 0 && existingCategories.length === 0) {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'card-category-item';
+      placeholder.style.color = 'var(--dimmer)';
+      placeholder.style.pointerEvents = 'none';
+      placeholder.textContent = '(No categories yet)';
+      menu.appendChild(placeholder);
+    }
+
+    const actionsTitle = document.createElement('div');
+    actionsTitle.className = 'card-menu-section-title';
+    actionsTitle.textContent = 'Actions:';
+    menu.appendChild(actionsTitle);
+
+    const newCatItem = document.createElement('div');
+    newCatItem.className = 'card-category-item new-cat-trigger';
+    newCatItem.textContent = '+ Create New Category...';
+    newCatItem.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      menu.remove();
+      const newName = prompt(`Enter new category name for "${label}":`);
+      if (newName) saveToCategory(newName, url, label);
+    });
+    menu.appendChild(newCatItem);
+
+    const multiAddCatItem = document.createElement('div');
+    multiAddCatItem.className = 'card-category-item multi-cat-trigger';
+    multiAddCatItem.textContent = '⚡ Multi Add to Category...';
+    multiAddCatItem.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      menu.remove();
+      const targetName = prompt(`Enter category name (New or Existing) to activate multi-select checklist mode:`);
+      if (targetName) initializeBulkMode(targetName);
+    });
+    menu.appendChild(multiAddCatItem);
+
+    document.body.appendChild(menu);
+
+    const menuRect = menu.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let left = anchorRect.left;
+    if (left + menuRect.width > vw - 8) left = Math.max(8, vw - menuRect.width - 8);
+    let top = anchorRect.bottom + 6;
+    if (top + menuRect.height > vh - 8) {
+      top = Math.max(8, anchorRect.top - menuRect.height - 6);
+    }
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+  }
+
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.card-category-menu').forEach(m => m.remove());
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.card-category-menu').forEach(m => m.remove());
+    }
+  });
+
+  updateBlocklistTelemetry();
+
+  btnToggleIgnored.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ignoredDropdownMenu.classList.toggle('active');
+  });
+  document.addEventListener('click', () => {
+    ignoredDropdownMenu.classList.remove('active');
+  });
+  ignoredDropdownMenu.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  function toggleDebugDrawer() {
+    const isOpen = debugDrawer.classList.toggle('open');
+    btnToggleDebug.textContent = isOpen ? '▾ Telemetry & Config' : '▸ Telemetry & Config';
+  }
+  debugBar.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-download-settings')) return;
+    toggleDebugDrawer();
+  });
+
+  function createTableCard(item, isViewingHidden) {
+    const opt = item.option;
+    const groupLabel = item.groupLabel;
+    const url = opt.value;
+    const assignedCat = urlToCategoryMap.get(url);
+
+    const card = document.createElement('div');
+    card.className = 'table-card';
+    if (assignedCat && /\bprive\b/i.test(assignedCat)) {
+      card.classList.add('vip-card');
+    }
+    card.setAttribute('data-stream-url', url);
+    card.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+    if (url === activeMainPath) card.classList.add('active-live');
+
+    const bulkCheckbox = document.createElement('input');
+    bulkCheckbox.type = 'checkbox';
+    bulkCheckbox.className = 'card-bulk-checkbox';
+    if (currentBulkCategory && bulkSelectedUrls.has(url)) {
+      bulkCheckbox.checked = true;
+    }
+    bulkCheckbox.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (bulkCheckbox.checked) bulkSelectedUrls.add(url);
+      else bulkSelectedUrls.delete(url);
+    });
+    card.appendChild(bulkCheckbox);
+
+    const mvCheckbox = document.createElement('input');
+    mvCheckbox.type = 'checkbox';
+    mvCheckbox.className = 'card-multiview-checkbox';
+    mvCheckbox.title = 'Select for Multi View';
+    mvCheckbox.checked = multiviewSelection.has(url);
+    if (mvCheckbox.checked) card.classList.add('mv-selected');
+    else if (multiviewSelection.size >= MAX_MULTIVIEW_STREAMS) card.classList.add('mv-disabled');
+    mvCheckbox.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCardMultiviewSelection(card, mvCheckbox, opt, groupLabel);
+    });
+    card.appendChild(mvCheckbox);
+
+    if (isViewingHidden) {
+      const restoreBtn = document.createElement('div');
+      restoreBtn.className = 'btn-restore-card';
+      restoreBtn.textContent = 'Restore';
+      restoreBtn.title = 'Remove table from hidden feeds list';
+      restoreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        restoreTableStream(url, opt.label, card);
+      });
+      card.appendChild(restoreBtn);
+    } else {
+      const addGroupBtn = document.createElement('div');
+      addGroupBtn.className = 'btn-group-card';
+      addGroupBtn.innerHTML = '+';
+      addGroupBtn.title = 'Assign to Category';
+      addGroupBtn.addEventListener('click', (e) => {
+        openCategoryCardMenu(e, card, url, opt.label);
+      });
+      card.appendChild(addGroupBtn);
+    }
+
+    const removeBtn = document.createElement('div');
+    removeBtn.className = 'btn-remove-card';
+    removeBtn.innerHTML = '✕';
+    removeBtn.title = 'Hide table feed';
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ignoreTableStream(url, opt.label, card);
+    });
+    card.appendChild(removeBtn);
+
+    const previewBox = document.createElement('div');
+    previewBox.className = 'card-preview-box';
+
+    const canvas = document.createElement('canvas');
+    previewBox.appendChild(canvas);
+
+    const badgesBox = document.createElement('div');
+    badgesBox.className = 'card-badges';
+    renderBadgesInto(badgesBox, url);
+    previewBox.appendChild(badgesBox);
+
+    card.appendChild(previewBox);
+
+    const info = document.createElement('div');
+    info.className = 'card-info';
+
+    const name = document.createElement('div');
+    name.className = 'card-name';
+    name.textContent = opt.label;
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'card-meta-row';
+
+    const grp = document.createElement('span');
+    grp.className = 'card-group';
+    grp.textContent = groupLabel;
+    metaRow.appendChild(grp);
+
+    info.appendChild(name);
+    info.appendChild(metaRow);
+    card.appendChild(info);
+
+    const ctx = canvas.getContext('2d');
+    canvas.width = 360;
+    canvas.height = 225;
+    ctx.fillStyle = '#10141e';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    card.addEventListener('mouseenter', () => {
+      if (document.body.classList.contains('bulk-mode')) return;
+      if (hoverIntentTimer) clearTimeout(hoverIntentTimer);
+      hoverIntentTimer = setTimeout(() => {
+        hoverIntentTimer = null;
+        if (!document.body.classList.contains('bulk-mode') && document.body.contains(canvas)) {
+          startLivePeek(opt, groupLabel, canvas);
+        }
+      }, 110);
+    });
+    card.addEventListener('mouseleave', () => {
+      if (hoverIntentTimer) {
+        clearTimeout(hoverIntentTimer);
+        hoverIntentTimer = null;
+      }
+      if (activePreviewCanvas === canvas) {
+        stopLivePeek(true);
+      }
+    });
+    card.addEventListener('click', () => {
+      if (document.body.classList.contains('bulk-mode')) {
+        bulkCheckbox.checked = !bulkCheckbox.checked;
+        if (bulkCheckbox.checked) bulkSelectedUrls.add(url);
+        else bulkSelectedUrls.delete(url);
+      } else if (document.body.classList.contains('multiview-select-mode')) {
+        toggleCardMultiviewSelection(card, mvCheckbox, opt, groupLabel);
+      } else {
+        connectMainFeed(opt, groupLabel);
+      }
+    });
+
+    mountedCardCanvases.set(url, canvas);
+
+    const cached = snapshotCache.get(url);
+    if (cached) {
+      paintCachedSnapshot(canvas, cached.dataUrl);
+    } else if (snapshotFailedSet.has(url)) {
+      paintFailedCanvas(canvas, snapshotUnsupportedSet.has(url), /av1/i.test(groupLabel || ''));
+    } else if (!snapshotInFlightSet.has(url) && !queuedUrlSet.has(url)) {
+      queuedUrlSet.add(url);
+      autoLoadQueue.push({ option: opt, codecGroup: groupLabel });
+    }
+
+    return card;
+  }
+
+  function updateGridSentinel() {
+    const total = currentFilteredItems.length;
+    if (renderedCount >= total) {
+      gridSentinel.hidden = true;
+      gridSentinel.innerHTML = '';
+      return;
+    }
+
+    gridSentinel.hidden = false;
+    gridSentinel.innerHTML = `
+      <span>Showing <strong>${renderedCount}</strong> of <strong>${total}</strong> tables — scroll for more</span>
+      <button type="button" class="btn btn-xs" id="btn-load-all-cards">Load All (${total})</button>
+    `;
+    const btnLoadAll = document.getElementById('btn-load-all-cards');
+    if (btnLoadAll) {
+      btnLoadAll.addEventListener('click', () => {
+        appendNextGridBatch(total - renderedCount);
+        processAutoLoadQueue();
+      });
+    }
+  }
+
+  function appendNextGridBatch(batchSize = GRID_BATCH_SIZE) {
+    if (renderedCount >= currentFilteredItems.length) {
+      updateGridSentinel();
+      return;
+    }
+    const end = Math.min(renderedCount + batchSize, currentFilteredItems.length);
+    const frag = document.createDocumentFragment();
+    for (let i = renderedCount; i < end; i++) {
+      frag.appendChild(createTableCard(currentFilteredItems[i], currentIsViewingHidden));
+    }
+    grid.appendChild(frag);
+    renderedCount = end;
+    updateGridSentinel();
+    if (isAutoLoading && autoLoadQueue.length > 0) {
+      prioritizeVisibleQueue();
+    }
+  }
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const sentinelObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting && renderedCount < currentFilteredItems.length) {
+          appendNextGridBatch(GRID_BATCH_SIZE);
+          processAutoLoadQueue();
+        }
+      }
+    }, { rootMargin: '600px 0px' });
+    sentinelObserver.observe(gridSentinel);
+  }
+
+  function renderGrid() {
+    stopLivePeek(false);
+
+    const activeFamObj = refreshFilterBars();
+    const query = searchEl.value.trim().toLowerCase();
+    const studioVal = studioSelectEl.value;
+    const sortVal = sortSelectEl.value;
+    currentIsViewingHidden = (activeFamily === 'hidden_feeds');
+
+    const filtered = [];
+    for (const item of uniqueStreams) {
+      const url = item.option.value;
+      const isIgnored = ignoredUrlSet.has(url);
+
+      if (currentIsViewingHidden ? !isIgnored : isIgnored) continue;
+      if (!matchesBaseFilters(item, query, studioVal)) continue;
+      if (!matchesActiveCategory(url, activeFamObj)) continue;
+
+      filtered.push(item);
+    }
+
+    if (sortVal === 'name_asc') {
+      filtered.sort((a, b) => (a.option.label || '').localeCompare(b.option.label || ''));
+    } else if (sortVal === 'name_desc') {
+      filtered.sort((a, b) => (b.option.label || '').localeCompare(a.option.label || ''));
+    } else if (sortVal === 'studio_asc') {
+      filtered.sort((a, b) =>
+        (a.groupLabel || '').localeCompare(b.groupLabel || '') ||
+        (a.option.label || '').localeCompare(b.option.label || '')
+      );
+    }
+
+    currentFilteredItems = filtered;
+    renderedCount = 0;
+    mountedCardCanvases.clear();
+    grid.innerHTML = '';
+
+    appendNextGridBatch(GRID_BATCH_SIZE);
+    updateCounterDisplay();
+    updateFilterSummary(activeFamObj, currentFilteredItems.length);
+    prioritizeVisibleQueue();
+    updateCacheStatusPill();
+
+    if (autoLoadQueue.length > 0) {
+      processAutoLoadQueue();
+    }
+  }
+
+  function updateCounterDisplay() {
+    document.getElementById('grid-count').textContent = `Available Tables (${currentFilteredItems.length})`;
+    const totalVisibleLobby = uniqueStreams.reduce((acc, s) => acc + (ignoredUrlSet.has(s.option.value) ? 0 : 1), 0);
+    if (headerLiveCount) headerLiveCount.textContent = String(totalVisibleLobby);
+  }
+
+  function ignoreTableStream(url, label, cardElement) {
+    if (!ignoredUrlSet.has(url)) {
+      ignoredTablesList.push(url);
+      rebuildIgnoredSet();
+      localStorage.setItem('monitor_ignored_urls', JSON.stringify(ignoredTablesList));
+      log(`Removed table from main dashboard workspace: ${label}`, 'err');
+      updateBlocklistTelemetry();
+
+      mountedCardCanvases.delete(url);
+      currentFilteredItems = currentFilteredItems.filter(item => item.option.value !== url);
+      renderedCount = Math.max(0, renderedCount - 1);
+
+      cardElement.style.opacity = '0';
+      cardElement.style.transform = 'scale(0.9)';
+      setTimeout(() => {
+        cardElement.remove();
+        const activeFamObj = refreshFilterBars();
+        updateCounterDisplay();
+        updateFilterSummary(activeFamObj, currentFilteredItems.length);
+        updateGridSentinel();
+      }, 200);
+    }
+  }
+
+  function restoreTableStream(url, label, cardElement) {
+    if (ignoredUrlSet.has(url)) {
+      ignoredTablesList = ignoredTablesList.filter(item => item !== url);
+      rebuildIgnoredSet();
+      localStorage.setItem('monitor_ignored_urls', JSON.stringify(ignoredTablesList));
+      log(`Restored table back into workspace ecosystem: ${label}`, 'evt');
+      updateBlocklistTelemetry();
+
+      mountedCardCanvases.delete(url);
+      currentFilteredItems = currentFilteredItems.filter(item => item.option.value !== url);
+      renderedCount = Math.max(0, renderedCount - 1);
+
+      cardElement.style.opacity = '0';
+      cardElement.style.transform = 'scale(0.9)';
+      setTimeout(() => {
+        cardElement.remove();
+        const activeFamObj = refreshFilterBars();
+        updateCounterDisplay();
+        updateFilterSummary(activeFamObj, currentFilteredItems.length);
+        updateGridSentinel();
+      }, 200);
+    }
+  }
+
+  btnNewCategory.addEventListener('click', () => {
+    const targetName = prompt('Enter new category name to select tables for:');
+    if (targetName && targetName.trim()) {
+      initializeBulkMode(targetName.trim());
+    }
+  });
+
+  btnExportSnapshots.addEventListener('click', () => {
+    const items = [];
+    const seen = new Set();
+    for (const item of uniqueStreams) {
+      const opt = item.option;
+      if (seen.has(opt.value)) continue;
+      const cached = snapshotCache.get(opt.value);
+      if (cached && cached.dataUrl) {
+        seen.add(opt.value);
+        items.push({
+          label: opt.label,
+          group: item.groupLabel,
+          url: opt.value,
+          dataUrl: cached.dataUrl
+        });
+      }
+    }
+    if (items.length === 0) {
+      log('No cached snapshots to export yet. Wait for previews to load first.', 'err');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'snapshots-export.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    log(`Exported ${items.length} snapshots to snapshots-export.json.`, 'evt');
+  });
+
+  btnSyncConfig.addEventListener('click', () => {
+    localStorage.removeItem('monitor_ignored_urls');
+    localStorage.removeItem('monitor_custom_categories');
+    ignoredTablesList = cloneSavedHiddenFeeds();
+    customCategories = cloneSavedCategories();
+    rebuildIgnoredSet();
+    rebuildCategoryLookup();
+    activeFamily = 'all';
+    activeSubCategory = null;
+    updateBlocklistTelemetry();
+    renderGrid();
+    log(`Synced configuration from settings-data.js (${Object.keys(customCategories).length} categories, ${ignoredTablesList.length} hidden feeds).`, 'evt');
+  });
+
+  btnResetBlocklist.addEventListener('click', () => {
+    ignoredTablesList = [];
+    customCategories = {};
+    rebuildIgnoredSet();
+    rebuildCategoryLookup();
+    activeFamily = 'all';
+    activeSubCategory = null;
+    localStorage.removeItem('monitor_ignored_urls');
+    localStorage.removeItem('monitor_custom_categories');
+    log('Cleared settings configurations completely.', 'evt');
+    updateBlocklistTelemetry();
+    renderGrid();
+  });
+
+  function prioritizeVisibleQueue() {
+    if (autoLoadQueue.length <= 1) return;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 900;
+    const tier1 = [];
+    const tier2 = [];
+    const tier3 = [];
+    const tier4 = [];
+    const tier5 = [];
+    for (let i = 0; i < autoLoadQueue.length; i++) {
+      const task = autoLoadQueue[i];
+      const url = task.option.value;
+      const mc = mountedCardCanvases.get(url);
+      if (mc && document.body.contains(mc)) {
+        const rect = mc.getBoundingClientRect();
+        if (rect.bottom >= 0 && rect.top <= vh) {
+          tier1.push(task);
+        } else if (rect.bottom >= -vh && rect.top <= vh * 2) {
+          tier2.push(task);
+        } else {
+          tier3.push(task);
+        }
+      } else if (!ignoredUrlSet.has(url)) {
+        tier4.push(task);
+      } else {
+        tier5.push(task);
+      }
+    }
+    autoLoadQueue = tier1.concat(tier2, tier3, tier4, tier5);
+  }
+
+  function enqueueAllStreamsForInitialCache() {
+    const normalTasks = [];
+    const hiddenTasks = [];
+    for (const item of uniqueStreams) {
+      const url = item.option.value;
+      if (snapshotCache.has(url) || snapshotFailedSet.has(url) ||
+          snapshotInFlightSet.has(url) || queuedUrlSet.has(url)) {
+        continue;
+      }
+      queuedUrlSet.add(url);
+      const task = { option: item.option, codecGroup: item.groupLabel };
+      if (ignoredUrlSet.has(url)) hiddenTasks.push(task);
+      else normalTasks.push(task);
+    }
+    if (normalTasks.length || hiddenTasks.length) {
+      autoLoadQueue = autoLoadQueue.concat(normalTasks, hiddenTasks);
+    }
+    prioritizeVisibleQueue();
+    updateCacheStatusPill();
+    if (autoLoadQueue.length > 0) {
+      processAutoLoadQueue();
+    }
+  }
+
+  async function processAutoLoadQueue() {
+    if (isAutoLoading) return;
+    if (autoLoadQueue.length === 0 || activePreviewCanvas !== null) {
+      updateCacheStatusPill();
+      return;
+    }
+    isAutoLoading = true;
+
+    const CONCURRENT_LIMIT = 28;
+    prioritizeVisibleQueue();
+    updateCacheStatusPill();
+
+    const runWorker = async () => {
+      while (autoLoadQueue.length > 0 && activePreviewCanvas === null) {
+        const task = autoLoadQueue.shift();
+        if (!task) continue;
+        const url = task.option.value;
+        queuedUrlSet.delete(url);
+        if (snapshotCache.has(url) || snapshotFailedSet.has(url) || snapshotInFlightSet.has(url)) {
+          continue;
+        }
+        await new Promise((resolve) => {
+          captureSingleSnapshot(task.option, task.codecGroup, resolve);
+        });
+      }
+    };
+
+    try {
+      const workerCount = Math.min(CONCURRENT_LIMIT, autoLoadQueue.length);
+      if (workerCount > 0) {
+        await Promise.all(Array.from({ length: workerCount }, runWorker));
+      }
+    } finally {
+      isAutoLoading = false;
+      updateCacheStatusPill();
+      if (autoLoadQueue.length > 0 && activePreviewCanvas === null) {
+        processAutoLoadQueue();
+      }
+    }
+  }
+
+  function captureSingleSnapshot(option, codecGroup, callback) {
+    const url = option.value;
+    if (snapshotCache.has(url) || snapshotFailedSet.has(url) || snapshotInFlightSet.has(url)) {
+      if (callback) callback();
+      return;
+    }
+
+    snapshotInFlightSet.add(url);
+    updateCacheStatusPill();
+
+    const isAv1 = /av1/i.test(codecGroup || '');
+    const targetCodec = isAv1 ? CODEC_AV1 : CODEC_H264;
+
+    if (!isCodecSupported(targetCodec)) {
+      logCodecFailure('snapshot', targetCodec, option.label);
+      snapshotFailedSet.add(url);
+      snapshotUnsupportedSet.add(url);
+      if (!snapshotCache.has(url)) {
+        idbPutSnapshotRecord({ url, status: 'unsupported', dataUrl: null, timestamp: Date.now() });
+      }
+      snapshotInFlightSet.delete(url);
+      const mc = mountedCardCanvases.get(url);
+      if (mc && document.body.contains(mc) && activePreviewCanvas !== mc) {
+        paintFailedCanvas(mc, true, isAv1);
+      }
+      updateCacheStatusPill();
+      if (callback) callback();
+      return;
+    }
+
+    let localMs = new MediaSource();
+    let localVid = document.createElement('video');
+    localVid.muted = true;
+    localVid.playsInline = true;
+    localVid.preload = "auto";
+
+    const objectUrl = URL.createObjectURL(localMs);
+    localVid.src = objectUrl;
+
+    let localWs = null;
+    let localSb = null;
+    let localQueue = [];
+    let localLoop = null;
+    let hasCleanedUp = false;
+    let capturedSuccess = false;
+    let receivedData = false;
+    let firstByteTimeoutId = null;
+    let totalTimeoutId = null;
+
+    const cleanup = () => {
+      if (hasCleanedUp) return;
+      hasCleanedUp = true;
+
+      if (firstByteTimeoutId) clearTimeout(firstByteTimeoutId);
+      if (totalTimeoutId) clearTimeout(totalTimeoutId);
+      if (localLoop) cancelAnimationFrame(localLoop);
+      if (localWs) {
+        localWs.onopen = localWs.onmessage = localWs.onclose = localWs.onerror = null;
+        try { localWs.close(); } catch(e){}
+      }
+      localVid.removeEventListener('loadeddata', captureFrame);
+      localVid.removeEventListener('canplay', captureFrame);
+      localVid.removeEventListener('timeupdate', captureFrame);
+      localVid.pause();
+      localVid.removeAttribute('src');
+      localVid.load();
+      try { URL.revokeObjectURL(objectUrl); } catch(e){}
+      localQueue = [];
+
+      if (!capturedSuccess && !snapshotCache.has(url)) {
+        snapshotFailedSet.add(url);
+        idbPutSnapshotRecord({ url, status: 'failed', dataUrl: null, timestamp: Date.now() });
+        const mc = mountedCardCanvases.get(url);
+        if (mc && document.body.contains(mc) && activePreviewCanvas !== mc) {
+          paintFailedCanvas(mc, false, isAv1);
+        }
+      }
+
+      snapshotInFlightSet.delete(url);
+      updateCacheStatusPill();
+      if (callback) callback();
+    };
+
+    const markTimeoutOffline = () => {
+      if (hasCleanedUp) return;
+      cleanup();
+    };
+
+    // Fail if stream doesn't send any data within 12s
+    firstByteTimeoutId = setTimeout(() => {
+      if (!receivedData) markTimeoutOffline();
+    }, 12000);
+
+    // Hard cap of 22.5s total even if data is trickling in slowly
+    totalTimeoutId = setTimeout(markTimeoutOffline, 22500);
+
+    localMs.addEventListener('sourceopen', () => {
+      if (hasCleanedUp) return;
+      try {
+        localSb = localMs.addSourceBuffer(targetCodec);
+        localSb.mode = 'sequence';
+        localSb.addEventListener('updateend', () => {
+          if (!hasCleanedUp && localSb && !localSb.updating && localQueue.length) {
+            try { localSb.appendBuffer(localQueue.shift()); } catch(e){}
+          }
+        });
+        if (localQueue.length && !localSb.updating) {
+          try { localSb.appendBuffer(localQueue.shift()); } catch(e){}
+        }
+      } catch(e) { logCodecFailure('snapshot-sourceopen', targetCodec, option.label, e); cleanup(); }
+    }, { once: true });
+
+    try {
+      localWs = new WebSocket(buildStreamSocketUrl(url, codecGroup));
+      localWs.binaryType = 'arraybuffer';
+    } catch(e) { cleanup(); return; }
+
+    localWs.onopen = () => {
+      if (hasCleanedUp) {
+        cleanup();
+        return;
+      }
+      localWs.send('iq0');
+      localWs.send('quality0');
+    };
+
+    localWs.onmessage = (e) => {
+      if (hasCleanedUp) return;
+      if (e.data instanceof ArrayBuffer) {
+        if (!receivedData) {
+          receivedData = true;
+          if (firstByteTimeoutId) { clearTimeout(firstByteTimeoutId); firstByteTimeoutId = null; }
+        }
+        const bytes = new Uint8Array(e.data);
+        if (localSb && !localSb.updating && localQueue.length === 0) {
+          try { localSb.appendBuffer(bytes); } catch(err){}
+        } else {
+          localQueue.push(bytes);
+        }
+        if (localVid.readyState >= 2 && localVid.videoWidth > 0) {
+          captureFrame();
+        } else if (localVid.paused) {
+          localVid.play().catch(()=>{});
+        }
+      }
+    };
+
+    localWs.onerror = localWs.onclose = () => { cleanup(); };
+
+    const captureFrame = () => {
+      if (hasCleanedUp) return;
+      if (localVid.readyState < 2 || localVid.videoWidth === 0) return;
+
+      try {
+        frameCaptureCtx.drawImage(localVid, 0, 0, frameCaptureCanvas.width, frameCaptureCanvas.height);
+        const dataUrl = frameCaptureCanvas.toDataURL('image/jpeg', 0.74);
+
+        capturedSuccess = true;
+        snapshotFailedSet.delete(url);
+        snapshotUnsupportedSet.delete(url);
+        setSnapshotCache(url, { dataUrl, timestamp: Date.now() });
+
+        const mc = mountedCardCanvases.get(url);
+        if (mc && document.body.contains(mc) && activePreviewCanvas !== mc) {
+          paintCachedSnapshot(mc, dataUrl);
+        }
+
+        cleanup();
+      } catch(err) {
+        localLoop = requestAnimationFrame(captureFrame);
+      }
+    };
+
+    localVid.addEventListener('loadeddata', captureFrame);
+    localVid.addEventListener('canplay', captureFrame);
+    localVid.addEventListener('timeupdate', captureFrame);
+  }
+
+  function varColor(varName) {
+    return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  }
+
+  function startLivePeek(option, codecGroup, canvas) {
+    stopLivePeek(false);
+    activePreviewCanvas = canvas;
+    activePreviewUrl = option.value;
+    previewDecodedAnyFrame = false;
+    const ctx = canvas.getContext('2d');
+
+    const isAv1 = /av1/i.test(codecGroup || '');
+    const targetCodec = isAv1 ? CODEC_AV1 : CODEC_H264;
+
+    if (!isCodecSupported(targetCodec)) {
+      logCodecFailure('live-peek', targetCodec, option.label);
+      paintFailedCanvas(canvas, true, isAv1);
+      activePreviewCanvas = null;
+      activePreviewUrl = null;
+      return;
+    }
+
+    ctx.fillStyle = 'rgba(8, 10, 15, 0.78)';
+    ctx.fillRect(8, 8, 74, 18);
+    ctx.fillStyle = '#f5b942';
+    ctx.font = 'bold 10px ui-monospace, monospace';
+    ctx.fillText('● LIVE...', 14, 20);
+
+    previewMediaSource = new MediaSource();
+    if (previewObjectUrl) {
+      try { URL.revokeObjectURL(previewObjectUrl); } catch(e){}
+      previewObjectUrl = null;
+    }
+    previewObjectUrl = URL.createObjectURL(previewMediaSource);
+    previewVideo.src = previewObjectUrl;
+
+    previewMediaSource.addEventListener('sourceopen', () => {
+      if (activePreviewCanvas !== canvas) return;
+      try {
+        previewSourceBuffer = previewMediaSource.addSourceBuffer(targetCodec);
+        previewSourceBuffer.mode = 'sequence';
+        previewSourceBuffer.addEventListener('updateend', () => {
+          if (previewSourceBuffer && !previewSourceBuffer.updating && previewAppendQueue.length) {
+            try { previewSourceBuffer.appendBuffer(previewAppendQueue.shift()); } catch(e){}
+          }
+        });
+      } catch(e){ logCodecFailure('live-peek-sourceopen', targetCodec, option.label, e); }
+    }, { once: true });
+
+    try {
+      previewWs = new WebSocket(buildStreamSocketUrl(option.value, codecGroup));
+      previewWs.binaryType = 'arraybuffer';
+    } catch(e){ stopLivePeek(true); return; }
+
+    previewWs.onopen = () => {
+      previewWs.send('iq0');
+      previewWs.send('quality0');
+    };
+
+    previewWs.onmessage = (e) => {
+      if (e.data instanceof ArrayBuffer) {
+        const bytes = new Uint8Array(e.data);
+        if (previewSourceBuffer && !previewSourceBuffer.updating && previewAppendQueue.length === 0) {
+          try { previewSourceBuffer.appendBuffer(bytes); } catch(err){}
+        } else {
+          previewAppendQueue.push(bytes);
+        }
+        if (previewVideo.paused) previewVideo.play().catch(()=>{});
+      }
+    };
+
+    previewVideo.onplaying = () => {
+      if (previewRenderLoop) cancelAnimationFrame(previewRenderLoop);
+      function loop() {
+        if (!previewWs || activePreviewCanvas !== canvas) return;
+        if (previewVideo.readyState >= 2 && previewVideo.videoWidth > 0) {
+          try {
+            if (!previewDecodedAnyFrame) {
+              previewDecodedAnyFrame = true;
+              frameCaptureCtx.drawImage(previewVideo, 0, 0, frameCaptureCanvas.width, frameCaptureCanvas.height);
+              const dataUrl = frameCaptureCanvas.toDataURL('image/jpeg', 0.75);
+              snapshotFailedSet.delete(activePreviewUrl);
+              snapshotUnsupportedSet.delete(activePreviewUrl);
+              setSnapshotCache(activePreviewUrl, { dataUrl, timestamp: Date.now() });
+              updateCacheStatusPill();
+            }
+            ctx.drawImage(previewVideo, 0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(11, 13, 15, 0.72)';
+            ctx.fillRect(8, 8, 62, 17);
+            ctx.fillStyle = '#22c55e';
+            ctx.font = 'bold 9px ui-monospace, monospace';
+            ctx.fillText('● STREAM', 14, 20);
+          } catch(err){}
+        }
+        previewRenderLoop = requestAnimationFrame(loop);
+      }
+      previewRenderLoop = requestAnimationFrame(loop);
+    };
+  }
+
+  function stopLivePeek(resumeQueue = true) {
+    if (hoverIntentTimer) {
+      clearTimeout(hoverIntentTimer);
+      hoverIntentTimer = null;
+    }
+    if (previewRenderLoop) {
+      cancelAnimationFrame(previewRenderLoop);
+      previewRenderLoop = null;
+    }
+
+    const targetCanvas = activePreviewCanvas;
+    const targetUrl = activePreviewUrl;
+
+    if (targetCanvas && targetUrl) {
+      if (previewVideo.readyState >= 2 && previewVideo.videoWidth > 0) {
+        try {
+          frameCaptureCtx.drawImage(previewVideo, 0, 0, frameCaptureCanvas.width, frameCaptureCanvas.height);
+          const dataUrl = frameCaptureCanvas.toDataURL('image/jpeg', 0.75);
+          snapshotFailedSet.delete(targetUrl);
+          snapshotUnsupportedSet.delete(targetUrl);
+          setSnapshotCache(targetUrl, { dataUrl, timestamp: Date.now() });
+          if (document.body.contains(targetCanvas)) {
+            const tCtx = targetCanvas.getContext('2d');
+            tCtx.drawImage(frameCaptureCanvas, 0, 0, targetCanvas.width, targetCanvas.height);
+          }
+        } catch(e){}
+      } else if (document.body.contains(targetCanvas)) {
+        if (snapshotCache.has(targetUrl)) {
+          paintCachedSnapshot(targetCanvas, snapshotCache.get(targetUrl).dataUrl);
+        } else if (snapshotFailedSet.has(targetUrl)) {
+          paintFailedCanvas(targetCanvas, snapshotUnsupportedSet.has(targetUrl), false);
+        } else {
+          const tCtx = targetCanvas.getContext('2d');
+          tCtx.fillStyle = '#10141e';
+          tCtx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+        }
+      }
+    }
+
+    if (previewWs) {
+      previewWs.onopen = previewWs.onmessage = previewWs.onerror = previewWs.onclose = null;
+      try { previewWs.close(); } catch(e){}
+      previewWs = null;
+    }
+    previewVideo.onplaying = null;
+    previewVideo.pause();
+    previewVideo.removeAttribute('src');
+    previewVideo.load();
+    if (previewObjectUrl) {
+      try { URL.revokeObjectURL(previewObjectUrl); } catch(e){}
+      previewObjectUrl = null;
+    }
+    previewSourceBuffer = null;
+    previewMediaSource = null;
+    previewAppendQueue = [];
+    activePreviewCanvas = null;
+    activePreviewUrl = null;
+    previewDecodedAnyFrame = false;
+
+    updateCacheStatusPill();
+    if (resumeQueue && autoLoadQueue.length > 0) {
+      processAutoLoadQueue();
+    }
+  }
+
+  // --- Main feed buffer management ---
+  const MAIN_BUFFER_KEEP_SECONDS = 25;
+  function pumpMainBuffer() {
+    if (!mainSourceBuffer || mainSourceBuffer.updating) return;
+    try {
+      if (mainSourceBuffer.buffered.length > 0) {
+        const start = mainSourceBuffer.buffered.start(0);
+        const trimEnd = mainVideo.currentTime - MAIN_BUFFER_KEEP_SECONDS;
+        if (trimEnd > start + 1) {
+          mainSourceBuffer.remove(start, trimEnd);
+          return;
+        }
+      }
+    } catch(e) {
+      console.error('Main buffer trim failed', e);
+      log(`Main buffer trim failed (${e && e.name}): ${e && e.message}`, 'err');
+    }
+    if (mainAppendQueue.length) {
+      try {
+        mainSourceBuffer.appendBuffer(mainAppendQueue.shift());
+      } catch(e) {
+        console.error('Main appendBuffer failed', e);
+        log(`Main feed buffer error (${e && e.name}): ${e && e.message} — forcing reconnect`, 'err');
+        mainAppendQueue = [];
+        if (mainWs) { try { mainWs.close(); } catch(err){} }
+      }
+    }
+  }
+
+  // --- Main feed auto-reconnect ---
+  let mainReconnectTimer = null;
+  let mainReconnectAttempts = 0;
+  let mainManualDisconnect = false;
+
+  // --- Main feed keepalive heartbeat & cache sync ---
+  const MAIN_HEARTBEAT_INTERVAL_MS = 20000;
+  let mainHeartbeatTimer = null;
+  let mainCacheSyncTimer = null;
+
+  function startMainCacheSync() {
+    stopMainCacheSync();
+    mainCacheSyncTimer = setInterval(() => {
+      if (activeMainPath && mainVideo && !mainVideo.paused) {
+        saveVideoFrameToCacheAndCard(activeMainPath, mainVideo);
+      }
+    }, 3000);
+  }
+
+  function stopMainCacheSync() {
+    if (mainCacheSyncTimer) { clearInterval(mainCacheSyncTimer); mainCacheSyncTimer = null; }
+  }
+
+  mainVideo.addEventListener('loadeddata', () => {
+    if (activeMainPath) saveVideoFrameToCacheAndCard(activeMainPath, mainVideo);
+  });
+
+  function startMainHeartbeat() {
+    stopMainHeartbeat();
+    mainHeartbeatTimer = setInterval(() => {
+      if (mainWs && mainWs.readyState === WebSocket.OPEN) {
+        try { mainWs.send('iq0'); } catch(e){}
+      }
+    }, MAIN_HEARTBEAT_INTERVAL_MS);
+  }
+
+  function stopMainHeartbeat() {
+    if (mainHeartbeatTimer) { clearInterval(mainHeartbeatTimer); mainHeartbeatTimer = null; }
+  }
+
+  // --- Main feed stall watchdog ---
+  const MAIN_STALL_TIMEOUT_MS = 8000;
+  const MAIN_STALL_CHECK_INTERVAL_MS = 2000;
+  let mainStallWatchdogTimer = null;
+  let mainStallLastProgressAt = 0;
+  let mainStallLastCurrentTime = -1;
+
+  function startMainStallWatchdog() {
+    stopMainStallWatchdog();
+    mainStallLastProgressAt = Date.now();
+    mainStallLastCurrentTime = -1;
+    mainStallWatchdogTimer = setInterval(() => {
+      if (!mainVideo || mainVideo.paused || !mainWs) return;
+      if (mainVideo.currentTime !== mainStallLastCurrentTime) {
+        mainStallLastCurrentTime = mainVideo.currentTime;
+        mainStallLastProgressAt = Date.now();
+        return;
+      }
+      if (Date.now() - mainStallLastProgressAt > MAIN_STALL_TIMEOUT_MS) {
+        log(`Main feed stalled — no playback progress for ${(MAIN_STALL_TIMEOUT_MS/1000).toFixed(0)}s, forcing reconnect`, 'err');
+        mainStallLastProgressAt = Date.now();
+        if (mainWs) { try { mainWs.close(); } catch(e){} }
+      }
+    }, MAIN_STALL_CHECK_INTERVAL_MS);
+  }
+
+  function stopMainStallWatchdog() {
+    if (mainStallWatchdogTimer) { clearInterval(mainStallWatchdogTimer); mainStallWatchdogTimer = null; }
+  }
+
+  function scheduleMainReconnect(option, codecGroup) {
+    if (mainManualDisconnect) return;
+    if (activeMainPath !== option.value) return;
+    mainReconnectAttempts++;
+    const delay = Math.min(1000 * Math.pow(2, mainReconnectAttempts - 1), 15000);
+    log(`Production feed lost — reconnecting in ${(delay / 1000).toFixed(1)}s (attempt ${mainReconnectAttempts})`, 'err');
+    mainReconnectTimer = setTimeout(() => {
+      if (!mainManualDisconnect && activeMainPath === option.value) openMainSocket(option, codecGroup);
+    }, delay);
+  }
+
+  function openMainSocket(option, codecGroup) {
+    try {
+      mainWs = new WebSocket(buildStreamSocketUrl(option.value, codecGroup));
+      mainWs.binaryType = 'arraybuffer';
+    } catch(e) {
+      log('Main WS connection exception thrown', 'err');
+      scheduleMainReconnect(option, codecGroup);
+      return;
+    }
+
+    mainWs.onopen = () => {
+      log('Websocket production feed channel active', 'evt');
+      mainReconnectAttempts = 0;
+      if (mainReconnectTimer) { clearTimeout(mainReconnectTimer); mainReconnectTimer = null; }
+      mainWs.send('iq0');
+      mainWs.send('quality0');
+      startMainHeartbeat();
+      startMainStallWatchdog();
+    };
+
+    mainWs.onmessage = (e) => {
+      if (e.data instanceof ArrayBuffer) {
+        mainAppendQueue.push(new Uint8Array(e.data));
+        pumpMainBuffer();
+      }
+    };
+
+    mainWs.onerror = () => log('Production line error', 'err');
+    mainWs.onclose = (ev) => {
+      log(`Production line socket disconnected (code ${ev.code}${ev.reason ? ', reason: ' + ev.reason : ''})`, 'err');
+      stopMainHeartbeat();
+      stopMainStallWatchdog();
+      mainWs = null;
+      scheduleMainReconnect(option, codecGroup);
+    };
+  }
+
+  function connectMainFeed(option, codecGroup) {
+    disconnectMainFeed();
+
+    const isAv1 = /av1/i.test(codecGroup || '');
+    const targetCodec = isAv1 ? CODEC_AV1 : CODEC_H264;
+
+    if (!isCodecSupported(targetCodec)) {
+      logCodecFailure('main-feed', targetCodec, option.label);
+      activeMainPath = option.value;
+      activeMainOption = option;
+      activeMainGroup = codecGroup;
+      spotlightTitle.textContent = `${option.label} — CODEC UNSUPPORTED (${isAv1 ? 'AV1' : 'H264'})`;
+      spotlightPath.textContent = option.value;
+      renderBadgesInto(spotlightBadges, option.value);
+      spotlightSection.classList.add('active');
+      log(`Cannot open "${option.label}": browser does not support ${isAv1 ? 'AV1' : 'H264'} codec (${targetCodec})`, 'err');
+      return;
+    }
+
+    mainManualDisconnect = false;
+    mainReconnectAttempts = 0;
+    activeMainPath = option.value;
+    activeMainOption = option;
+    activeMainGroup = codecGroup;
+    spotlightTitle.textContent = option.label;
+    spotlightPath.textContent = option.value;
+    renderBadgesInto(spotlightBadges, option.value);
+    spotlightSection.classList.add('active');
+
+    document.querySelectorAll('.table-card').forEach(c => {
+      c.classList.toggle('active-live', c.dataset.streamUrl === option.value);
+    });
+
+    log(`Opening production feed node for: ${option.label}`);
+
+    mainMediaSource = new MediaSource();
+    mainVideo.src = URL.createObjectURL(mainMediaSource);
+
+    mainMediaSource.addEventListener('sourceopen', () => {
+      try {
+        mainSourceBuffer = mainMediaSource.addSourceBuffer(targetCodec);
+        mainSourceBuffer.mode = 'sequence';
+        mainSourceBuffer.addEventListener('updateend', pumpMainBuffer);
+      } catch(e){ logCodecFailure('main-feed-sourceopen', targetCodec, option.label, e); log('Main Codec Buffer failure', 'err'); }
+    }, { once: true });
+
+    openMainSocket(option, codecGroup);
+    startMainCacheSync();
+  }
+
+  function disconnectMainFeed() {
+    if (activeMainPath) {
+      saveVideoFrameToCacheAndCard(activeMainPath, mainVideo);
+    }
+    stopMainCacheSync();
+    mainManualDisconnect = true;
+    if (mainReconnectTimer) { clearTimeout(mainReconnectTimer); mainReconnectTimer = null; }
+    mainReconnectAttempts = 0;
+    stopMainHeartbeat();
+    stopMainStallWatchdog();
+    if (mainWs) {
+      mainWs.onopen = mainWs.onmessage = mainWs.onerror = mainWs.onclose = null;
+      try { mainWs.close(); } catch(e){}
+      mainWs = null;
+    }
+    mainVideo.pause();
+    mainVideo.removeAttribute('src');
+    mainSourceBuffer = null;
+    mainMediaSource = null;
+    mainAppendQueue = [];
+    activeMainPath = null;
+    activeMainOption = null;
+    activeMainGroup = null;
+    spotlightBadges.innerHTML = '';
+    spotlightSection.classList.remove('active');
+    document.querySelectorAll('.table-card').forEach(c => c.classList.remove('active-live'));
+  }
+
+  btnSpotlightMv.addEventListener('click', () => {
+    if (!activeMainOption) return;
+    openMultiviewGrid([{ option: activeMainOption, codecGroup: activeMainGroup }]);
+  });
+
+  // =====================================================================
+  // ---- Multi-View Mode (select up to 20 tables, split-view grid) ----
+  // =====================================================================
+  const MAX_MULTIVIEW_STREAMS = 20;
+  const MV_BUFFER_KEEP_SECONDS = 25;
+  const MV_HEARTBEAT_INTERVAL_MS = 20000;
+  const MV_STALL_TIMEOUT_MS = 8000;
+  const MV_STALL_CHECK_INTERVAL_MS = 2000;
+
+  let multiviewSelection = new Map();
+  let activeMultiviewPlayers = [];
+
+  class MultiStreamPlayer {
+    constructor(option, codecGroup, videoEl) {
+      this.option = option;
+      this.codecGroup = codecGroup;
+      this.video = videoEl;
+      this.ws = null;
+      this.ms = null;
+      this.sb = null;
+      this.appendQueue = [];
+      this.manualDisconnect = false;
+      this.reconnectAttempts = 0;
+      this.reconnectTimer = null;
+      this.heartbeatTimer = null;
+      this.stallTimer = null;
+      this.stallLastProgressAt = 0;
+      this.stallLastCurrentTime = -1;
+      this.destroyed = false;
+      this.onStatus = null;
+    }
+
+    connect() {
+      if (this.destroyed) return;
+      const isAv1 = /av1/i.test(this.codecGroup || '');
+      const targetCodec = isAv1 ? CODEC_AV1 : CODEC_H264;
+
+      if (!isCodecSupported(targetCodec)) {
+        logCodecFailure('multiview', targetCodec, this.option.label);
+        this._setStatus('error');
+        return;
+      }
+
+      this._setStatus('connecting');
+
+      this.ms = new MediaSource();
+      this.video.src = URL.createObjectURL(this.ms);
+
+      this.ms.addEventListener('sourceopen', () => {
+        if (this.destroyed) return;
+        try {
+          this.sb = this.ms.addSourceBuffer(targetCodec);
+          this.sb.mode = 'sequence';
+          this.sb.addEventListener('updateend', () => this._pumpBuffer());
+        } catch (e) {
+          logCodecFailure('multiview-sourceopen', targetCodec, this.option.label, e);
+          this._setStatus('error');
+        }
+      }, { once: true });
+
+      this._openSocket();
+    }
+
+    _openSocket() {
+      if (this.destroyed) return;
+      try {
+        this.ws = new WebSocket(buildStreamSocketUrl(this.option.value, this.codecGroup));
+        this.ws.binaryType = 'arraybuffer';
+      } catch (e) {
+        this._setStatus('error');
+        this._scheduleReconnect();
+        return;
+      }
+
+      this.ws.onopen = () => {
+        if (this.destroyed) return;
+        this.reconnectAttempts = 0;
+        if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+        try { this.ws.send('iq0'); this.ws.send('quality0'); } catch (e) {}
+        this._startHeartbeat();
+        this._startStallWatchdog();
+      };
+
+      this.ws.onmessage = (e) => {
+        if (this.destroyed) return;
+        if (e.data instanceof ArrayBuffer) {
+          this.appendQueue.push(new Uint8Array(e.data));
+          this._pumpBuffer();
+          if (this.video.paused && this.video.readyState >= 2) {
+            this.video.play().catch(() => {});
+          }
+          this._setStatus('live');
+        }
+      };
+
+      this.ws.onerror = () => {};
+      this.ws.onclose = () => {
+        if (this.destroyed) return;
+        this._stopHeartbeat();
+        this._stopStallWatchdog();
+        this.ws = null;
+        this._setStatus('error');
+        this._scheduleReconnect();
+      };
+    }
+
+    _pumpBuffer() {
+      if (!this.sb || this.sb.updating || this.destroyed) return;
+      try {
+        if (this.sb.buffered.length > 0) {
+          const start = this.sb.buffered.start(0);
+          const trimEnd = this.video.currentTime - MV_BUFFER_KEEP_SECONDS;
+          if (trimEnd > start + 1) {
+            this.sb.remove(start, trimEnd);
+            return;
+          }
+        }
+      } catch (e) {}
+      if (this.appendQueue.length) {
+        try {
+          this.sb.appendBuffer(this.appendQueue.shift());
+        } catch (e) {
+          this.appendQueue = [];
+          if (this.ws) { try { this.ws.close(); } catch (err) {} }
+        }
+      }
+    }
+
+    _startHeartbeat() {
+      this._stopHeartbeat();
+      this.heartbeatTimer = setInterval(() => {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+          try { this.ws.send('iq0'); } catch (e) {}
+        }
+      }, MV_HEARTBEAT_INTERVAL_MS);
+    }
+    _stopHeartbeat() {
+      if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
+    }
+
+    _startStallWatchdog() {
+      this._stopStallWatchdog();
+      this.stallLastProgressAt = Date.now();
+      this.stallLastCurrentTime = -1;
+      this.stallTimer = setInterval(() => {
+        if (this.destroyed || !this.video || this.video.paused || !this.ws) return;
+        if (this.video.currentTime !== this.stallLastCurrentTime) {
+          this.stallLastCurrentTime = this.video.currentTime;
+          this.stallLastProgressAt = Date.now();
+          return;
+        }
+        if (Date.now() - this.stallLastProgressAt > MV_STALL_TIMEOUT_MS) {
+          this.stallLastProgressAt = Date.now();
+          if (this.ws) { try { this.ws.close(); } catch (e) {} }
+        }
+      }, MV_STALL_CHECK_INTERVAL_MS);
+    }
+    _stopStallWatchdog() {
+      if (this.stallTimer) { clearInterval(this.stallTimer); this.stallTimer = null; }
+    }
+
+    _scheduleReconnect() {
+      if (this.manualDisconnect || this.destroyed) return;
+      this.reconnectAttempts++;
+      const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts - 1), 15000);
+      this.reconnectTimer = setTimeout(() => {
+        if (!this.manualDisconnect && !this.destroyed) this._openSocket();
+      }, delay);
+    }
+
+    _setStatus(status) {
+      if (this.onStatus) this.onStatus(status);
+    }
+
+    destroy() {
+      if (!this.destroyed) {
+        saveVideoFrameToCacheAndCard(this.option && this.option.value, this.video);
+      }
+      this.manualDisconnect = true;
+      this.destroyed = true;
+      if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+      this._stopHeartbeat();
+      this._stopStallWatchdog();
+      if (this.ws) {
+        this.ws.onopen = this.ws.onmessage = this.ws.onerror = this.ws.onclose = null;
+        try { this.ws.close(); } catch (e) {}
+        this.ws = null;
+      }
+      if (this.video) {
+        try { this.video.pause(); } catch (e) {}
+        this.video.removeAttribute('src');
+        try { this.video.load(); } catch (e) {}
+      }
+      this.sb = null;
+      this.ms = null;
+      this.appendQueue = [];
+    }
+  }
+
+  function updateMvTriggerLabel() {
+    btnMultiviewTrigger.textContent = document.body.classList.contains('multiview-select-mode')
+      ? `▦ Multi View (${multiviewSelection.size})`
+      : '▦ Multi View';
+  }
+
+  function enterMultiviewSelectMode() {
+    multiviewSelection.clear();
+    document.body.classList.add('multiview-select-mode');
+    multiviewActionBar.classList.add('active');
+    mvSelectCount.textContent = '0';
+    updateMvTriggerLabel();
+    document.querySelectorAll('.table-card').forEach(card => {
+      card.classList.remove('mv-selected', 'mv-disabled');
+      const chk = card.querySelector('.card-multiview-checkbox');
+      if (chk) chk.checked = false;
+    });
+    log('Multi View select mode active — choose tables to open in split view (max 20).', 'evt');
+  }
+
+  function exitMultiviewSelectMode() {
+    document.body.classList.remove('multiview-select-mode');
+    multiviewActionBar.classList.remove('active');
+    multiviewSelection.clear();
+    updateMvTriggerLabel();
+    document.querySelectorAll('.table-card').forEach(card => {
+      card.classList.remove('mv-selected', 'mv-disabled');
+    });
+  }
+
+  function toggleCardMultiviewSelection(card, checkbox, opt, groupLabel) {
+    const isSelected = multiviewSelection.has(opt.value);
+    if (isSelected) {
+      multiviewSelection.delete(opt.value);
+      card.classList.remove('mv-selected');
+      checkbox.checked = false;
+    } else {
+      if (multiviewSelection.size >= MAX_MULTIVIEW_STREAMS) {
+        log(`Multi View limit reached — max ${MAX_MULTIVIEW_STREAMS} streams.`, 'err');
+        checkbox.checked = false;
+        return;
+      }
+      multiviewSelection.set(opt.value, { option: opt, codecGroup: groupLabel });
+      card.classList.add('mv-selected');
+      checkbox.checked = true;
+    }
+    mvSelectCount.textContent = String(multiviewSelection.size);
+    updateMvTriggerLabel();
+    const atLimit = multiviewSelection.size >= MAX_MULTIVIEW_STREAMS;
+    document.querySelectorAll('.table-card').forEach(c => {
+      if (!c.classList.contains('mv-selected')) {
+        c.classList.toggle('mv-disabled', atLimit);
+      }
+    });
+  }
+
+  btnMultiviewTrigger.addEventListener('click', () => {
+    if (document.body.classList.contains('multiview-select-mode')) {
+      exitMultiviewSelectMode();
+    } else {
+      terminateBulkMode();
+      enterMultiviewSelectMode();
+    }
+  });
+
+  btnMvCancel.addEventListener('click', () => {
+    exitMultiviewSelectMode();
+    log('Multi View selection cancelled.');
+  });
+
+  btnMvOpen.addEventListener('click', () => {
+    if (multiviewSelection.size === 0) {
+      log('Select at least one table to open Multi View.', 'err');
+      return;
+    }
+    openMultiviewGrid(Array.from(multiviewSelection.values()));
+    exitMultiviewSelectMode();
+  });
+
+  function computeMvGridColumns(count) {
+    if (count <= 1) return 1;
+    return Math.ceil(Math.sqrt(count));
+  }
+
+  const MAX_MV_SPLIT = 4;
+  let mvFocusedTiles = [];
+  let mvZoomedTile = null;
+  let mvSplitModeActive = false;
+  let mvDragStarted = false;
+
+  function isMainMvGrid() {
+    return !mvFocusedTiles.length && !mvZoomedTile && !mvGrid.classList.contains('mv-has-maximized');
+  }
+
+  let mvDraggedTileId = null;
+
+  function handleMvDragStart(e) {
+    if (!isMainMvGrid() || mvShiftActive || mvZoomedTile || mvFocusedTiles.length) {
+      e.preventDefault();
+      return;
+    }
+
+    mvDraggedTileId = this.dataset.mvUrl;
+    mvDragStarted = true;
+
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', mvDraggedTileId);
+
+    setTimeout(() => {
+      this.classList.add('mv-dragging');
+    }, 0);
+  }
+
+  function handleMvDragOver(e) {
+    if (!mvDraggedTileId || !isMainMvGrid()) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    return false;
+  }
+
+  function handleMvDragEnter() {
+    if (!mvDraggedTileId) return;
+    if (this.dataset.mvUrl !== mvDraggedTileId) {
+      this.classList.add('mv-drag-over');
+    }
+  }
+
+  function handleMvDragLeave() {
+    this.classList.remove('mv-drag-over');
+  }
+
+  function handleMvDrop(e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    this.classList.remove('mv-drag-over');
+
+    const sourceId = e.dataTransfer.getData('text/plain') || mvDraggedTileId;
+    const targetId = this.dataset.mvUrl;
+
+    if (!sourceId || !targetId || sourceId === targetId) return false;
+
+    const sourceTile = Array.from(mvGrid.querySelectorAll('.mv-tile'))
+      .find(tile => tile.dataset.mvUrl === sourceId);
+
+    if (sourceTile && sourceTile !== this) {
+      const sourceComesBeforeTarget =
+        !!(sourceTile.compareDocumentPosition(this) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+      if (sourceComesBeforeTarget) {
+        if (this.nextSibling) {
+          mvGrid.insertBefore(sourceTile, this.nextSibling);
+        } else {
+          mvGrid.appendChild(sourceTile);
+        }
+      } else {
+        mvGrid.insertBefore(sourceTile, this);
+      }
+    }
+
+    return false;
+  }
+
+  function handleMvDragEnd() {
+    this.classList.remove('mv-dragging');
+    mvGrid.querySelectorAll('.mv-tile').forEach(tile => {
+      tile.classList.remove('mv-drag-over', 'mv-dragging');
+    });
+    mvDraggedTileId = null;
+    setTimeout(() => {
+      mvDragStarted = false;
+    }, 0);
+  }
+
+  function setupMvTileDrag(tile) {
+    tile.setAttribute('draggable', 'true');
+
+    const video = tile.querySelector('video');
+    if (video) {
+      video.setAttribute('draggable', 'false');
+      video.style.pointerEvents = 'none';
+    }
+
+    tile.addEventListener('dragstart', handleMvDragStart);
+    tile.addEventListener('dragover', handleMvDragOver);
+    tile.addEventListener('dragenter', handleMvDragEnter);
+    tile.addEventListener('dragleave', handleMvDragLeave);
+    tile.addEventListener('drop', handleMvDrop);
+    tile.addEventListener('dragend', handleMvDragEnd);
+  }
+
+  function applyMvFocusState() {
+    mvGrid.querySelectorAll('.mv-tile').forEach(t => {
+      t.classList.remove('mv-focused', 'mv-zoomed');
+    });
+
+    const count = mvFocusedTiles.length;
+
+    if (count === 0) {
+      mvGrid.classList.remove('mv-has-maximized', 'mv-has-zoomed');
+      mvZoomedTile = null;
+      btnMvRestore.style.display = 'none';
+      const totalTiles = mvGrid.children.length;
+      const cols = computeMvGridColumns(totalTiles);
+      const rows = Math.ceil(totalTiles / cols);
+      mvGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      mvGrid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+      return;
+    }
+
+    mvFocusedTiles.forEach(t => t.classList.add('mv-focused'));
+    mvGrid.classList.add('mv-has-maximized');
+    btnMvRestore.style.display = 'inline-block';
+
+    if (mvZoomedTile && mvFocusedTiles.includes(mvZoomedTile)) {
+      mvZoomedTile.classList.add('mv-zoomed');
+      mvGrid.classList.add('mv-has-zoomed');
+      mvGrid.style.gridTemplateColumns = '1fr';
+      mvGrid.style.gridTemplateRows = '1fr';
+      return;
+    }
+
+    mvZoomedTile = null;
+    mvGrid.classList.remove('mv-has-zoomed');
+
+    const cols = count <= 1 ? 1 : 2;
+    const rows = Math.ceil(count / cols);
+    mvGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    mvGrid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  }
+
+  function zoomMvTile(tile) {
+    if (!mvFocusedTiles.includes(tile)) return;
+    mvZoomedTile = tile;
+    unmuteTileToDefault(tile);
+    applyMvFocusState();
+  }
+
+  function toggleMvFocus(tile) {
+    const idx = mvFocusedTiles.indexOf(tile);
+    if (idx !== -1) {
+      mvFocusedTiles.splice(idx, 1);
+      muteTile(tile);
+      applyMvFocusState();
+      return;
+    }
+
+    mvFocusedTiles.forEach(t => muteTile(t));
+    mvFocusedTiles = [tile];
+    unmuteTileToDefault(tile);
+    applyMvFocusState();
+  }
+
+  let mvShiftActive = false;
+  let mvPendingSelection = [];
+
+  function clearMvPendingSelectionVisuals() {
+    mvGrid.querySelectorAll('.mv-tile.mv-shift-selected').forEach(t => t.classList.remove('mv-shift-selected'));
+  }
+
+  function beginMvShiftSelect() {
+    if (mvShiftActive) return;
+    mvShiftActive = true;
+    mvPendingSelection = [];
+    mvZoomedTile = null;
+    if (mvFocusedTiles.length > 0) {
+      mvFocusedTiles.forEach(t => muteTile(t));
+      mvFocusedTiles = [];
+      mvSplitModeActive = false;
+      applyMvFocusState();
+    }
+    mvGrid.classList.add('mv-shift-selecting');
+  }
+
+  function commitMvShiftSelect() {
+    if (!mvShiftActive) return;
+    mvShiftActive = false;
+    mvGrid.classList.remove('mv-shift-selecting');
+    clearMvPendingSelectionVisuals();
+    if (mvPendingSelection.length > 0) {
+      mvFocusedTiles = mvPendingSelection.slice(0, MAX_MV_SPLIT);
+      mvSplitModeActive = true;
+      mvFocusedTiles.forEach(t => unmuteTileToDefault(t));
+      applyMvFocusState();
+    }
+    mvPendingSelection = [];
+  }
+
+  function cancelMvShiftSelect() {
+    mvShiftActive = false;
+    mvGrid.classList.remove('mv-shift-selecting');
+    clearMvPendingSelectionVisuals();
+    mvPendingSelection = [];
+  }
+
+  function toggleMvPendingSelection(tile) {
+    const idx = mvPendingSelection.indexOf(tile);
+    if (idx !== -1) {
+      mvPendingSelection.splice(idx, 1);
+      tile.classList.remove('mv-shift-selected');
+    } else {
+      if (mvPendingSelection.length >= MAX_MV_SPLIT) {
+        const removed = mvPendingSelection.shift();
+        removed.classList.remove('mv-shift-selected');
+      }
+      mvPendingSelection.push(tile);
+      tile.classList.add('mv-shift-selected');
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Shift' && multiviewOverlay.classList.contains('active')) {
+      beginMvShiftSelect();
+    }
+  });
+
+  document.addEventListener('keyup', (e) => {
+    if (e.key === 'Shift' && mvShiftActive) {
+      commitMvShiftSelect();
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (mvShiftActive) commitMvShiftSelect();
+  });
+
+  function openMultiviewGrid(entries) {
+    closeMultiviewGrid();
+
+    document.body.classList.add('multiview-open');
+    multiviewOverlay.classList.add('active');
+    mvToolbarCount.textContent = String(entries.length);
+    mvGrid.innerHTML = '';
+    mvFocusedTiles = [];
+    mvZoomedTile = null;
+
+    entries.forEach(entry => {
+      const { option, codecGroup } = entry;
+
+      const tile = document.createElement('div');
+      tile.className = 'mv-tile';
+      tile.setAttribute('data-mv-url', option.value);
+
+      const video = document.createElement('video');
+      video.muted = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      tile.appendChild(video);
+
+      const closeBtn = document.createElement('div');
+      closeBtn.className = 'mv-close-tile';
+      closeBtn.innerHTML = '✕';
+      closeBtn.title = 'Remove from Multi View';
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeMvTile(tile);
+      });
+      tile.appendChild(closeBtn);
+
+      const unmuteBtn = document.createElement('div');
+      unmuteBtn.className = 'mv-unmute-tile';
+      unmuteBtn.innerHTML = '🔇';
+      unmuteBtn.title = 'Toggle audio';
+
+      const volumeSlider = document.createElement('input');
+      volumeSlider.type = 'range';
+      volumeSlider.className = 'mv-volume-tile';
+      volumeSlider.min = '0';
+      volumeSlider.max = '100';
+      volumeSlider.value = '0';
+      volumeSlider.title = 'Volume';
+      volumeSlider.addEventListener('click', (e) => e.stopPropagation());
+      volumeSlider.addEventListener('input', (e) => {
+        e.stopPropagation();
+        const val = parseInt(volumeSlider.value, 10);
+        video.volume = val / 100;
+        video.muted = val === 0;
+        unmuteBtn.innerHTML = val === 0 ? '🔇' : '🔊';
+      });
+      tile.appendChild(volumeSlider);
+
+      unmuteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        video.muted = !video.muted;
+        if (!video.muted) {
+          if (video.volume === 0) video.volume = 1;
+          volumeSlider.value = String(Math.round(video.volume * 100));
+          unmuteBtn.innerHTML = '🔊';
+        } else {
+          volumeSlider.value = '0';
+          unmuteBtn.innerHTML = '🔇';
+        }
+      });
+      tile.appendChild(unmuteBtn);
+
+      const label = document.createElement('div');
+      label.className = 'mv-label';
+      label.innerHTML = `<span style="display:flex;align-items:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span class="mv-status-dot"></span>${escapeHtml(option.label)}</span>`;
+      tile.appendChild(label);
+
+      tile.addEventListener('click', (e) => {
+        if (mvDragStarted) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+
+        if (mvShiftActive || e.shiftKey) {
+          toggleMvPendingSelection(tile);
+          return;
+        }
+
+        if (mvSplitModeActive && mvFocusedTiles.includes(tile)) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (mvZoomedTile !== tile) {
+            zoomMvTile(tile);
+          }
+          return;
+        }
+
+        toggleMvFocus(tile);
+      });
+
+      tile.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (mvShiftActive) return;
+
+        if (mvSplitModeActive && mvFocusedTiles.includes(tile)) {
+          if (mvZoomedTile === tile) {
+            mvZoomedTile = null;
+            applyMvFocusState();
+          } else {
+            const idx = mvFocusedTiles.indexOf(tile);
+            if (idx !== -1) {
+              mvFocusedTiles.splice(idx, 1);
+              muteTile(tile);
+            }
+            if (mvFocusedTiles.length === 0) {
+              mvSplitModeActive = false;
+            }
+            applyMvFocusState();
+          }
+          return;
+        }
+
+        zoomMvTile(tile);
+      });
+
+      setupMvTileDrag(tile);
+      mvGrid.appendChild(tile);
+
+      const player = new MultiStreamPlayer(option, codecGroup, video);
+      player.onStatus = (status) => {
+        tile.classList.remove('mv-live', 'mv-error');
+        if (status === 'live') tile.classList.add('mv-live');
+        else if (status === 'error') tile.classList.add('mv-error');
+      };
+      player._mvTile = tile;
+      tile._mvPlayer = player;
+      activeMultiviewPlayers.push(player);
+      player.connect();
+    });
+
+    applyMvFocusState();
+    log(`Multi View opened with ${entries.length} stream(s). Hold Shift and click up to 4 tiles, then release Shift to split them.`, 'evt');
+  }
+
+  function removeMvTile(tile) {
+    const player = tile._mvPlayer;
+    if (player) {
+      player.destroy();
+      activeMultiviewPlayers = activeMultiviewPlayers.filter(p => p !== player);
+    }
+    const focusIdx = mvFocusedTiles.indexOf(tile);
+    if (focusIdx !== -1) mvFocusedTiles.splice(focusIdx, 1);
+    if (mvZoomedTile === tile) mvZoomedTile = null;
+    const pendingIdx = mvPendingSelection.indexOf(tile);
+    if (pendingIdx !== -1) mvPendingSelection.splice(pendingIdx, 1);
+    tile.remove();
+    mvToolbarCount.textContent = String(mvGrid.children.length);
+
+    if (mvGrid.children.length === 0) {
+      closeMultiviewGrid();
+      return;
+    }
+
+    applyMvFocusState();
+  }
+
+  function muteTile(tile) {
+    const video = tile.querySelector('video');
+    if (video) { video.muted = true; }
+    const unmuteBtn = tile.querySelector('.mv-unmute-tile');
+    if (unmuteBtn) unmuteBtn.innerHTML = '🔇';
+    const volSlider = tile.querySelector('.mv-volume-tile');
+    if (volSlider) volSlider.value = '0';
+  }
+
+  const MV_DEFAULT_FOCUS_VOLUME = 0.15;
+  function unmuteTileToDefault(tile) {
+    const video = tile.querySelector('video');
+    if (video) {
+      video.volume = MV_DEFAULT_FOCUS_VOLUME;
+      video.muted = false;
+    }
+    const unmuteBtn = tile.querySelector('.mv-unmute-tile');
+    if (unmuteBtn) unmuteBtn.innerHTML = '🔊';
+    const volSlider = tile.querySelector('.mv-volume-tile');
+    if (volSlider) volSlider.value = String(Math.round(MV_DEFAULT_FOCUS_VOLUME * 100));
+  }
+
+  btnMvRestore.addEventListener('click', () => {
+    mvFocusedTiles.forEach(t => muteTile(t));
+    mvFocusedTiles = [];
+    mvZoomedTile = null;
+    mvSplitModeActive = false;
+    applyMvFocusState();
+  });
+
+  function closeMultiviewGrid() {
+    activeMultiviewPlayers.forEach(p => p.destroy());
+    activeMultiviewPlayers = [];
+    mvGrid.innerHTML = '';
+    mvFocusedTiles = [];
+    mvZoomedTile = null;
+    mvSplitModeActive = false;
+    cancelMvShiftSelect();
+    mvGrid.classList.remove('mv-has-maximized');
+    btnMvRestore.style.display = 'none';
+    multiviewOverlay.classList.remove('active');
+    document.body.classList.remove('multiview-open');
+  }
+
+  btnMvClose.addEventListener('click', () => {
+    closeMultiviewGrid();
+    log('Multi View closed — all split-view sockets disconnected.');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && multiviewOverlay.classList.contains('active')) {
+      if (mvShiftActive) {
+        cancelMvShiftSelect();
+        return;
+      }
+      if (mvZoomedTile) {
+        mvZoomedTile = null;
+        applyMvFocusState();
+      } else if (mvFocusedTiles.length > 0) {
+        mvFocusedTiles.forEach(t => muteTile(t));
+        mvFocusedTiles = [];
+        mvSplitModeActive = false;
+        applyMvFocusState();
+      } else {
+        closeMultiviewGrid();
+      }
+    }
+  });
+
+  function flushActiveStreamsToCache() {
+    if (activeMainPath) {
+      saveVideoFrameToCacheAndCard(activeMainPath, mainVideo);
+    }
+    activeMultiviewPlayers.forEach(p => p.destroy());
+  }
+
+  window.addEventListener('pagehide', flushActiveStreamsToCache);
+  window.addEventListener('beforeunload', flushActiveStreamsToCache);
+
+  // --- Wire up header & filter controls ---
+  function syncClearSearchBtn() {
+    const hasVal = searchEl.value.length > 0;
+    btnClearSearch.hidden = !hasVal;
+    btnClearSearch.classList.toggle('visible', hasVal);
+  }
+
+  let searchDebounceTimer = null;
+  searchEl.addEventListener('input', () => {
+    syncClearSearchBtn();
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(renderGrid, 220);
+  });
+
+  btnClearSearch.addEventListener('click', () => {
+    searchEl.value = '';
+    syncClearSearchBtn();
+    clearTimeout(searchDebounceTimer);
+    renderGrid();
+    searchEl.focus();
+  });
+
+  studioSelectEl.addEventListener('change', renderGrid);
+  sortSelectEl.addEventListener('change', renderGrid);
+  btnDisconnect.addEventListener('click', disconnectMainFeed);
+  spotlightSection.addEventListener('click', (e) => {
+    if (e.target === spotlightSection) disconnectMainFeed();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && spotlightSection.classList.contains('active') && !multiviewOverlay.classList.contains('active')) {
+      disconnectMainFeed();
+    }
+  });
+
+  let isRefreshingViewCache = false;
+  async function refreshCurrentViewCache() {
+    if (isRefreshingViewCache) return;
+    if (!currentFilteredItems.length) {
+      log('No tables in current view to refresh.', 'err');
+      return;
+    }
+    isRefreshingViewCache = true;
+    try {
+      stopLivePeek(false);
+      const targetUrlSet = new Set(currentFilteredItems.map(it => it.option.value));
+
+      for (const url of targetUrlSet) {
+        const wasFailed = snapshotFailedSet.has(url) || snapshotUnsupportedSet.has(url);
+        snapshotCache.delete(url);
+        snapshotFailedSet.delete(url);
+        snapshotUnsupportedSet.delete(url);
+
+        if (mountedCardCanvases.has(url)) {
+          const mc = mountedCardCanvases.get(url);
+          if (mc && document.body.contains(mc)) {
+            const mcCtx = mc.getContext('2d');
+            if (wasFailed) {
+              mcCtx.fillStyle = '#10141e';
+              mcCtx.fillRect(0, 0, mc.width, mc.height);
+            }
+            mcCtx.fillStyle = 'rgba(8, 10, 15, 0.82)';
+            mcCtx.fillRect(8, 8, 104, 18);
+            mcCtx.fillStyle = '#f5b942';
+            mcCtx.font = 'bold 10px ui-monospace, monospace';
+            mcCtx.fillText('↻ REFRESHING...', 14, 20);
+          }
+        }
+      }
+
+      await idbDeleteSnapshotRecords(Array.from(targetUrlSet));
+
+      const remainingQueue = autoLoadQueue.filter(task => !targetUrlSet.has(task.option.value));
+      for (const url of targetUrlSet) {
+        queuedUrlSet.delete(url);
+      }
+
+      const refreshTasks = [];
+      for (const item of currentFilteredItems) {
+        const u = item.option.value;
+        if (snapshotInFlightSet.has(u) || queuedUrlSet.has(u)) continue;
+        queuedUrlSet.add(u);
+        refreshTasks.push({ option: item.option, codecGroup: item.groupLabel });
+      }
+
+      autoLoadQueue = refreshTasks.concat(remainingQueue);
+      prioritizeVisibleQueue();
+      updateCacheStatusPill();
+      log(`Refreshing cached previews for ${refreshTasks.length} table(s) in current view...`, 'evt');
+      processAutoLoadQueue();
+    } finally {
+      isRefreshingViewCache = false;
+    }
+  }
+
+  if (btnRefreshViewCache) {
+    btnRefreshViewCache.addEventListener('click', refreshCurrentViewCache);
+  }
+
+  let isClearingSnapshotCache = false;
+  if (cacheStatusPill) {
+    cacheStatusPill.addEventListener('click', async () => {
+      if (isClearingSnapshotCache) return;
+      if (!confirm('Clear saved preview cache and re-scan all streams?')) return;
+      isClearingSnapshotCache = true;
+      try {
+        stopLivePeek(false);
+        autoLoadQueue = [];
+        queuedUrlSet.clear();
+        snapshotCache.clear();
+        snapshotFailedSet.clear();
+        snapshotUnsupportedSet.clear();
+        await idbClearAllSnapshots();
+        log('Cleared persistent IndexedDB preview cache — re-scanning all streams.', 'evt');
+        renderGrid();
+        enqueueAllStreamsForInitialCache();
+      } finally {
+        isClearingSnapshotCache = false;
+      }
+    });
+  }
+
+  syncClearSearchBtn();
+
+  async function bootLobby() {
+    if (typeof STREAM_DIRECTORY === 'undefined') {
+      log('Failed to fetch structural data mapping from streams-data.js', 'err');
+      return;
+    }
+    await hydrateSnapshotsFromDb();
+    if (snapshotCache.size > 0 || snapshotFailedSet.size > 0) {
+      log(`Restored ${snapshotCache.size} saved previews (${snapshotFailedSet.size} offline/unsupported) from persistent cache.`, 'evt');
+    }
+    renderGrid();
+    enqueueAllStreamsForInitialCache();
+  }
+
+  bootLobby();
+})();
+</script>
+</body>
+</html>

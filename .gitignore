@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+models/
+ov_cache*/
+AllMerged.json
+AllLobby.json
+AllHidden.json
+snapshots-export*.json
